@@ -281,13 +281,17 @@ final class tutor_usage_report_perf_test extends \advanced_testcase {
         $today = site_calendar::day_start(time());
         $todayparam = tutor_usage_report_service::format_date_param($today);
 
+        // The current week or month has no built day on its first day, so fully built periods are compared.
+        $anchor = tutor_usage_report_service::format_date_param($today - 60 * DAYSECS);
         $week = $this->page_queries([
             'level' => tutor_usage_report_service::LEVEL_SITE,
             'view' => tutor_usage_report_service::VIEW_WEEK,
+            'anchor' => $anchor,
         ]);
         $month = $this->page_queries([
             'level' => tutor_usage_report_service::LEVEL_SITE,
             'view' => tutor_usage_report_service::VIEW_MONTH,
+            'anchor' => $anchor,
         ]);
         $this->assertSame($week, $month);
 
