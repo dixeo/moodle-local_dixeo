@@ -134,6 +134,100 @@ final class assign_ux_service_test extends \advanced_testcase {
         $service->submit_review_and_wait((int) $course->id, (int) $assign->cmid, (int) $student->id);
     }
 
+    public function test_submit_grade_and_wait_passes_quota_to_job_service(): void {
+        $this->resetAfterTest();
+        [$course, $assign, $student] = $this->create_review_fixture();
+        $quota = new \local_dixeo\dto\job_quota(10, HOURSECS);
+
+        $mockjob = $this->createMock(job_service::class);
+        $mockjob->expects($this->once())
+            ->method('submit_and_wait')
+            ->with(
+                '/v1/assign/grade',
+                $this->anything(),
+                'assign_grade',
+                'plagiarism_dixeo',
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->identicalTo($quota)
+            )
+            ->willReturn(operation_result::completed('job-grade-1', ['grade' => 80]));
+
+        $service = new assign_ux_service($mockjob, null, null, 'test-ns');
+        $service->submit_grade_and_wait((int) $course->id, (int) $assign->cmid, (int) $student->id, $quota);
+    }
+
+    public function test_submit_grade_and_wait_passes_null_without_quota(): void {
+        $this->resetAfterTest();
+        [$course, $assign, $student] = $this->create_review_fixture();
+
+        $mockjob = $this->createMock(job_service::class);
+        $mockjob->expects($this->once())
+            ->method('submit_and_wait')
+            ->with(
+                '/v1/assign/grade',
+                $this->anything(),
+                'assign_grade',
+                'plagiarism_dixeo',
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->isNull()
+            )
+            ->willReturn(operation_result::completed('job-grade-1', ['grade' => 80]));
+
+        $service = new assign_ux_service($mockjob, null, null, 'test-ns');
+        $service->submit_grade_and_wait((int) $course->id, (int) $assign->cmid, (int) $student->id);
+    }
+
+    public function test_submit_grade_passes_quota_to_job_service(): void {
+        $this->resetAfterTest();
+        [$course, $assign, $student] = $this->create_review_fixture();
+        $quota = new \local_dixeo\dto\job_quota(10, HOURSECS);
+
+        $mockjob = $this->createMock(job_service::class);
+        $mockjob->expects($this->once())
+            ->method('submit_job')
+            ->with(
+                '/v1/assign/grade',
+                $this->anything(),
+                'plagiarism_dixeo',
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->identicalTo($quota)
+            )
+            ->willReturn(operation_result::pending('job-grade-1', 'pending', 0));
+
+        $service = new assign_ux_service($mockjob, null, null, 'test-ns');
+        $service->submit_grade((int) $course->id, (int) $assign->cmid, (int) $student->id, $quota);
+    }
+
+    public function test_submit_grade_passes_null_without_quota(): void {
+        $this->resetAfterTest();
+        [$course, $assign, $student] = $this->create_review_fixture();
+
+        $mockjob = $this->createMock(job_service::class);
+        $mockjob->expects($this->once())
+            ->method('submit_job')
+            ->with(
+                '/v1/assign/grade',
+                $this->anything(),
+                'plagiarism_dixeo',
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->isNull()
+            )
+            ->willReturn(operation_result::pending('job-grade-1', 'pending', 0));
+
+        $service = new assign_ux_service($mockjob, null, null, 'test-ns');
+        $service->submit_grade((int) $course->id, (int) $assign->cmid, (int) $student->id);
+    }
+
     public function test_submit_grade_sends_pdf_submission_as_file(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
