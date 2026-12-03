@@ -274,6 +274,39 @@ class job_repository {
     }
 
     /**
+     * Number of jobs a user started from a component for a course and API operation since a time.
+     *
+     * @param int $userid Initiating user ID.
+     * @param int $courseid Course ID.
+     * @param string $component Originating frankenstyle component.
+     * @param string $operation API operation label.
+     * @param int $since Unix timestamp; jobs registered at or after it count.
+     * @return int
+     */
+    public function count_for_course_operation_since(
+        int $userid,
+        int $courseid,
+        string $component,
+        string $operation,
+        int $since
+    ): int {
+        global $DB;
+
+        return $DB->count_records_select(
+            self::TABLE,
+            'userid = :userid AND courseid = :courseid AND component = :component AND operation = :operation'
+                . ' AND timecreated >= :since',
+            [
+                'userid' => $userid,
+                'courseid' => $courseid,
+                'component' => $component,
+                'operation' => $operation,
+                'since' => $since,
+            ]
+        );
+    }
+
+    /**
      * Delete job rows for a user (optionally limited to courses).
      *
      * @param int $userid User ID.

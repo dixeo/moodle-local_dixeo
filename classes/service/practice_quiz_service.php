@@ -29,6 +29,7 @@ use local_dixeo\api\exception\api_exception;
 use local_dixeo\context\course_context_builder;
 use local_dixeo\dsl\dsl_exception;
 use local_dixeo\dto\operation_result;
+use local_dixeo\exception\job_quota_exceeded_exception;
 
 /**
  * Service for tutor practice quiz generation jobs.
@@ -78,6 +79,7 @@ class practice_quiz_service {
      * @return operation_result
      * @throws api_exception
      * @throws \moodle_exception When the section or activity is not available to the current user.
+     * @throws job_quota_exceeded_exception When the learner used up the tutor generations for the course.
      */
     public function submit_from_setup(
         int $courseid,
@@ -123,13 +125,15 @@ class practice_quiz_service {
      * @param string $contextmarkdown
      * @return operation_result
      * @throws api_exception
+     * @throws job_quota_exceeded_exception When the learner used up the tutor generations for the course.
      */
     public function submit_job(int $courseid, string $instructions, string $contextmarkdown): operation_result {
         return $this->modulegeneration->submit_generate_job(
             'simplequiz2',
             $instructions,
             $contextmarkdown,
-            $courseid
+            $courseid,
+            tutor_limits::generations()
         );
     }
 

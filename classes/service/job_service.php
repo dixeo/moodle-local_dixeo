@@ -90,7 +90,7 @@ class job_service {
      * @param job_access_mode $accessmode Persisted access policy for later enforcement.
      * @param \stored_file[] $files Files sent with the payload as multipart.
      * @param string|null $idempotencykey Key reused on resubmission so the API creates and bills one job.
-     * @param job_quota|null $quota Limit on the user's recent jobs for the bound course module.
+     * @param job_quota|null $quota Limit on the user's recent jobs for the bound course module, or the course and operation.
      * @return operation_result Pending operation result with jobid.
      * @throws api_exception If the API request fails.
      * @throws \moodle_exception error:dixeo_disabled when Dixeo is off for the job's context, course or site.
@@ -134,7 +134,7 @@ class job_service {
      * @param job_binding_metadata|null $metadata Optional activity/context metadata.
      * @param job_access_mode $accessmode Persisted access policy for later enforcement.
      * @param \stored_file[] $files Files sent with the payload as multipart.
-     * @param job_quota|null $quota Limit on the user's recent jobs for the bound course module.
+     * @param job_quota|null $quota Limit on the user's recent jobs for the bound course module, or the course and operation.
      *                              Its lock is released before polling starts.
      * @return operation_result The completed operation result.
      * @throws api_exception If an API error occurs.
@@ -412,10 +412,12 @@ class job_service {
     /**
      * Post a job and register its local binding, within the quota when one is given.
      *
-     * With a quota, a lock per component, user and course module covers the count, the POST and
-     * the registration, so concurrent sends from several sessions cannot all pass the same count.
-     * Nothing is posted when the lock cannot be taken within the quota's lock timeout, or when
-     * the jobs already registered in the window plus the jobs needed exceed the limit.
+     * With a quota, a lock covers the count, the POST and the registration, so concurrent sends
+     * from several sessions cannot all pass the same count. A module quota locks and counts per
+     * component, user and bound course module; a course quota per component, user, the job's
+     * course and its API operation. Nothing is posted when the lock cannot be taken within the
+     * quota's lock timeout, or when the jobs already registered in the window plus the jobs
+     * needed exceed the limit.
      *
      * @param string $endpoint API endpoint.
      * @param array $payload Request payload.
@@ -428,7 +430,8 @@ class job_service {
      * @return string Remote job id.
      * @throws api_exception If the API request fails.
      * @throws job_quota_exceeded_exception When the quota is used up or a concurrent send holds it.
-     * @throws \coding_exception When a quota is given without a component or a bound course module.
+     * @throws \coding_exception When a module quota has no component or bound course module, or a
+     *                           course quota has no component, course or known operation.
      */
     private function post_and_register(
         string $endpoint,
@@ -440,37 +443,78 @@ class job_service {
         job_access_mode $accessmode,
         ?job_quota $quota
     ): string {
-        if ($quota === null) {
+        $send = function () use ($endpoint, $payload, $files, $idempotencykey, $component, $resolved, $accessmode): string {
             $response = $this->post($endpoint, $payload, $files, $idempotencykey);
             $jobid = (string) ($response['id'] ?? '');
             $this->register_job($jobid, $endpoint, $payload, $component, $resolved, $accessmode);
             return $jobid;
+        };
+
+        if ($quota === null) {
+            return $send();
         }
 
-        if ($component === null || $component === '' || $resolved === null || $resolved->cmid <= 0) {
-            throw new \coding_exception('A job quota needs a component and a bound course module.');
-        }
         $userid = $this->resolve_job_userid($payload);
-        $cmid = $resolved->cmid;
+        if ($quota->scope === job_quota::SCOPE_COURSE) {
+            $courseid = $this->resolve_job_courseid($payload);
+            $operation = $this->operation_from_endpoint($endpoint);
+            if ($component === null || $component === '' || $courseid <= 0 || $operation === 'unknown') {
+                throw new \coding_exception('A course job quota needs a component, a course and a known operation.');
+            }
+            $lockkey = job_quota::course_lock_key($component, $userid, $courseid, $operation);
+            $count = fn(int $since): int => $this->jobrepository->count_for_course_operation_since(
+                $userid,
+                $courseid,
+                $component,
+                $operation,
+                $since
+            );
+        } else {
+            if ($component === null || $component === '' || $resolved === null || $resolved->cmid <= 0) {
+                throw new \coding_exception('A job quota needs a component and a bound course module.');
+            }
+            $cmid = $resolved->cmid;
+            $lockkey = job_quota::lock_key($component, $userid, $cmid);
+            $count = fn(int $since): int => $this->jobrepository->count_for_module_since($userid, $cmid, $component, $since);
+        }
 
-        $lock = \core\lock\lock_config::get_lock_factory(job_quota::LOCK_TYPE)
-            ->get_lock(job_quota::lock_key($component, $userid, $cmid), $quota->locktimeout);
+        return $this->send_within_quota($quota, $lockkey, $count, $send);
+    }
+
+    /**
+     * Run a send under the quota lock when the jobs counted in the window leave room for it.
+     *
+     * @param job_quota $quota Quota to apply.
+     * @param string $lockkey Lock key of the quota scope.
+     * @param \Closure $count Counts the scope's jobs registered at or after the given timestamp.
+     * @param \Closure $send Posts and registers the job, returning the remote job id.
+     * @return string Remote job id.
+     * @throws job_quota_exceeded_exception When the quota is used up or a concurrent send holds it.
+     */
+    private function send_within_quota(job_quota $quota, string $lockkey, \Closure $count, \Closure $send): string {
+        $lock = \core\lock\lock_config::get_lock_factory(job_quota::LOCK_TYPE)->get_lock($lockkey, $quota->locktimeout);
         if (!$lock) {
             throw new job_quota_exceeded_exception();
         }
         try {
             $now = \core\di::get(\core\clock::class)->time();
-            $count = $this->jobrepository->count_for_module_since($userid, $cmid, $component, $now - $quota->windowseconds);
-            if ($count + $quota->jobsneeded > $quota->limit) {
+            if ($count($now - $quota->windowseconds) + $quota->jobsneeded > $quota->limit) {
                 throw new job_quota_exceeded_exception();
             }
-            $response = $this->post($endpoint, $payload, $files, $idempotencykey);
-            $jobid = (string) ($response['id'] ?? '');
-            $this->register_job($jobid, $endpoint, $payload, $component, $resolved, $accessmode);
-            return $jobid;
+            return $send();
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Course a job is registered for, read from the payload.
+     *
+     * @param array $payload Request payload.
+     * @return int Course id, or 0 when the payload names none.
+     */
+    private function resolve_job_courseid(array $payload): int {
+        return (int) ($payload['courseId'] ?? $payload['courseid'] ?? 0);
     }
 
     /**
@@ -515,7 +559,7 @@ class job_service {
 
         require_once($CFG->dirroot . '/local/dixeo/lib.php');
 
-        $courseid = (int) ($payload['courseId'] ?? $payload['courseid'] ?? 0);
+        $courseid = $this->resolve_job_courseid($payload);
         $userid = $this->resolve_job_userid($payload);
 
         $namespace = (string) ($payload['namespace'] ?? \local_dixeo_get_configured_namespace());

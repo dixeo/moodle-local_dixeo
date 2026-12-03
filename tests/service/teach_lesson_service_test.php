@@ -25,11 +25,15 @@
 
 namespace local_dixeo;
 
+use local_dixeo\api\client;
 use local_dixeo\dto\job_status;
+use local_dixeo\exception\job_quota_exceeded_exception;
 use local_dixeo\external\service_factory;
+use local_dixeo\repository\job_repository;
 use local_dixeo\service\job_service;
 use local_dixeo\service\module_generation_service;
 use local_dixeo\service\teach_lesson_service;
+use local_dixeo\service\tutor_limits;
 
 /**
  * Tests for teach_lesson_service_test.
@@ -264,5 +268,88 @@ final class teach_lesson_service_test extends \advanced_testcase {
         $this->assertNotEmpty($result['error']);
 
         service_factory::reset();
+    }
+
+    /**
+     * Once the learner used up the tutor generations for the course in the window, the next
+     * generation is refused before anything is posted.
+     */
+    public function test_submit_job_refuses_a_generation_over_the_limit_without_post(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        [$course, $user] = $this->quota_course_and_user();
+        $this->register_tutor_jobs((int) $course->id, (int) $user->id, 'module_generate', tutor_limits::GENERATIONS_PER_HOUR);
+        $client = $this->createMock(client::class);
+        $client->expects($this->never())->method('post');
+        $jobs = $DB->count_records('local_dixeo_jobs');
+
+        try {
+            $this->service_over_client($client)->submit_job((int) $course->id, 'Instructions', 'Course context');
+            $this->fail('A generation over the limit must be refused.');
+        } catch (job_quota_exceeded_exception $e) {
+            $this->assertSame('error:job_quota_exceeded', $e->errorcode);
+        }
+        $this->assertSame($jobs, $DB->count_records('local_dixeo_jobs'));
+    }
+
+    /**
+     * Tutor turns and generations are separate buckets: with the turns used up, a generation passes.
+     */
+    public function test_submit_job_is_not_limited_by_tutor_turns(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        [$course, $user] = $this->quota_course_and_user();
+        $this->register_tutor_jobs((int) $course->id, (int) $user->id, 'tutor_message', tutor_limits::TURNS_PER_HOUR);
+        $this->register_tutor_jobs((int) $course->id, (int) $user->id, 'module_generate', tutor_limits::GENERATIONS_PER_HOUR - 1);
+        $client = $this->createMock(client::class);
+        $client->expects($this->once())
+            ->method('post')
+            ->with('/v1/modules/generate', $this->callback(fn(array $payload): bool => $payload['moduleType'] === 'page'))
+            ->willReturn(['id' => 'job-generation']);
+
+        $result = $this->service_over_client($client)->submit_job((int) $course->id, 'Instructions', 'Course context');
+
+        $this->assertSame('job-generation', $result->jobid);
+        $this->assertSame('block_dixeo_tutor', $DB->get_field('local_dixeo_jobs', 'component', ['jobid' => 'job-generation']));
+    }
+
+    /**
+     * A course and a learner acting in it.
+     *
+     * @return \stdClass[] Course and user.
+     */
+    private function quota_course_and_user(): array {
+        $course = $this->getDataGenerator()->create_course();
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        return [$course, $user];
+    }
+
+    /**
+     * Register tutor jobs the learner started in the course just now.
+     *
+     * @param int $courseid Course id.
+     * @param int $userid User id.
+     * @param string $operation API operation label.
+     * @param int $count Number of jobs.
+     */
+    private function register_tutor_jobs(int $courseid, int $userid, string $operation, int $count): void {
+        $repo = new job_repository();
+        for ($i = 0; $i < $count; $i++) {
+            $repo->register('job-' . $operation . '-' . $i, $courseid, $userid, 'default', $operation, 'block_dixeo_tutor');
+        }
+    }
+
+    /**
+     * The service over a real job service and the given API client.
+     *
+     * @param client $client Mocked API client.
+     * @return teach_lesson_service
+     */
+    private function service_over_client(client $client): teach_lesson_service {
+        $jobservice = new job_service($client, null, new job_repository());
+        return new teach_lesson_service(new module_generation_service($jobservice, null, 'block_dixeo_tutor'), $jobservice);
     }
 }

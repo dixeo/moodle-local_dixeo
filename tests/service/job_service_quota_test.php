@@ -39,6 +39,12 @@ final class job_service_quota_test extends \advanced_testcase {
     /** @var string Component the test jobs are registered for. */
     private const COMPONENT = 'local_dixeo';
 
+    /** @var string Tutor message endpoint, a known API operation. */
+    private const TUTOR_ENDPOINT = '/v1/tutor/messages';
+
+    /** @var int 2026-01-01 10:00:00 UTC. */
+    private const T0 = 1767261600;
+
     /** @var \stdClass Course. */
     private \stdClass $course;
 
@@ -240,6 +246,209 @@ final class job_service_quota_test extends \advanced_testcase {
 
         $this->assertTrue($result->completed);
         $this->assertTrue($lockfree);
+    }
+
+    /**
+     * A course quota lets the limit through, then refuses the next send without posting.
+     */
+    public function test_course_scope_allows_limit_then_refuses_without_post(): void {
+        global $DB;
+
+        $client = $this->createMock(client::class);
+        $client->expects($this->exactly(3))
+            ->method('post')
+            ->willReturnOnConsecutiveCalls(['id' => 'job-c1'], ['id' => 'job-c2'], ['id' => 'job-c3']);
+        $service = $this->service($client);
+        $quota = job_quota::per_course(3, HOURSECS);
+
+        for ($i = 1; $i <= 3; $i++) {
+            $result = $service->submit_job(self::TUTOR_ENDPOINT, $this->payload(), self::COMPONENT, quota: $quota);
+            $this->assertSame('job-c' . $i, $result->jobid);
+        }
+        $this->assertSame(3, $DB->count_records('local_dixeo_jobs', ['operation' => 'tutor_message']));
+
+        $this->assert_course_refused($quota);
+    }
+
+    /**
+     * Jobs for another operation, course, user or component do not count against a course quota.
+     */
+    public function test_course_scope_counts_only_its_own_bucket(): void {
+        $othercourse = $this->getDataGenerator()->create_course();
+        $otheruser = $this->getDataGenerator()->create_user();
+        $now = time();
+        $this->register_course_jobs(3, 'module_generate', (int) $this->course->id, (int) $this->user->id, self::COMPONENT, $now);
+        $this->register_course_jobs(3, 'tutor_message', (int) $othercourse->id, (int) $this->user->id, self::COMPONENT, $now);
+        $this->register_course_jobs(3, 'tutor_message', (int) $this->course->id, (int) $otheruser->id, self::COMPONENT, $now);
+        $this->register_course_jobs(3, 'tutor_message', (int) $this->course->id, (int) $this->user->id, 'mod_page', $now);
+
+        $client = $this->createMock(client::class);
+        $client->expects($this->once())->method('post')->willReturn(['id' => 'job-own-bucket']);
+
+        $result = $this->service($client)->submit_job(
+            self::TUTOR_ENDPOINT,
+            $this->payload(),
+            self::COMPONENT,
+            quota: job_quota::per_course(3, HOURSECS)
+        );
+
+        $this->assertSame('job-own-bucket', $result->jobid);
+        $this->register_course_jobs(2, 'tutor_message', (int) $this->course->id, (int) $this->user->id, self::COMPONENT, $now);
+        $this->assert_course_refused(job_quota::per_course(3, HOURSECS));
+    }
+
+    /**
+     * The course window slides: a job leaves it 3,600 seconds after its start second, and only then.
+     */
+    public function test_course_scope_window_slides(): void {
+        $t0 = self::T0;
+        $clock = $this->mock_clock_with_frozen($t0);
+        $this->register_course_jobs(1, 'tutor_message', (int) $this->course->id, (int) $this->user->id, self::COMPONENT, $t0);
+        $this->register_course_jobs(
+            3,
+            'tutor_message',
+            (int) $this->course->id,
+            (int) $this->user->id,
+            self::COMPONENT,
+            $t0 + 1800,
+            'job-later-'
+        );
+        $quota = job_quota::per_course(4, HOURSECS);
+
+        $clock->set_to($t0 + 3599);
+        $this->assert_course_refused($quota);
+
+        // The window includes its first second, so the job started at $t0 still counts here.
+        $clock->set_to($t0 + 3600);
+        $this->assert_course_refused($quota);
+
+        $clock->set_to($t0 + 3601);
+        $client = $this->createMock(client::class);
+        $client->expects($this->once())->method('post')->willReturn(['id' => 'job-freed-slot']);
+        $result = $this->service($client)->submit_job(self::TUTOR_ENDPOINT, $this->payload(), self::COMPONENT, quota: $quota);
+        $this->assertSame('job-freed-slot', $result->jobid);
+
+        // Exactly one slot was freed: the jobs from $t0 + 1800 and the new job fill the limit again.
+        $this->assert_course_refused($quota);
+    }
+
+    /**
+     * Crossing a clock-hour boundary frees nothing: there is no hourly reset.
+     */
+    public function test_course_scope_has_no_clock_hour_reset(): void {
+        // 10:15:00 and 10:59:59 UTC on the same day.
+        $clock = $this->mock_clock_with_frozen(self::T0 + 15 * MINSECS);
+        $this->register_course_jobs(
+            3,
+            'tutor_message',
+            (int) $this->course->id,
+            (int) $this->user->id,
+            self::COMPONENT,
+            self::T0 + 15 * MINSECS
+        );
+        $quota = job_quota::per_course(3, HOURSECS);
+
+        $clock->set_to(self::T0 + HOURSECS - 1);
+        $this->assert_course_refused($quota);
+
+        $clock->set_to(self::T0 + HOURSECS);
+        $this->assertSame('11:00:00', gmdate('H:i:s', $clock->time()));
+        $this->assert_course_refused($quota);
+    }
+
+    /**
+     * A concurrent send holding the course lock of the same user, course and operation refuses the send.
+     */
+    public function test_course_scope_held_lock_refuses_without_post(): void {
+        $key = job_quota::course_lock_key(self::COMPONENT, (int) $this->user->id, (int) $this->course->id, 'tutor_message');
+        $factory = \core\lock\lock_config::get_lock_factory(job_quota::LOCK_TYPE);
+        $held = $factory->get_lock($key, 0);
+        $this->assertNotFalse($held);
+
+        try {
+            $this->assert_course_refused(job_quota::per_course(3, HOURSECS, 1, 0));
+        } finally {
+            $held->release();
+        }
+    }
+
+    /**
+     * A course quota needs a component, a course and a known operation.
+     */
+    public function test_course_quota_without_component_course_or_operation_is_a_coding_error(): void {
+        $client = $this->createMock(client::class);
+        $client->expects($this->never())->method('post');
+        $service = $this->service($client);
+        $quota = job_quota::per_course(3, HOURSECS);
+
+        $calls = [
+            'no component' => fn() => $service->submit_job(self::TUTOR_ENDPOINT, $this->payload(), null, quota: $quota),
+            'empty component' => fn() => $service->submit_job(self::TUTOR_ENDPOINT, $this->payload(), '', quota: $quota),
+            'no course' => fn() => $service->submit_job(self::TUTOR_ENDPOINT, ['courseId' => 0], self::COMPONENT, quota: $quota),
+            'unknown operation' => fn() => $service->submit_job('/v1/unknown', $this->payload(), self::COMPONENT, quota: $quota),
+        ];
+        foreach ($calls as $label => $call) {
+            try {
+                $call();
+                $this->fail('A course quota must be refused: ' . $label);
+            } catch (\coding_exception $e) {
+                $this->assertStringContainsString('course job quota', $e->getMessage(), $label);
+            }
+        }
+    }
+
+    /**
+     * Assert that a send to the tutor endpoint under a course quota is refused without posting.
+     *
+     * @param job_quota $quota Course quota to apply.
+     */
+    private function assert_course_refused(job_quota $quota): void {
+        global $DB;
+
+        $before = $DB->count_records('local_dixeo_jobs');
+        $client = $this->createMock(client::class);
+        $client->expects($this->never())->method('post');
+        $client->expects($this->never())->method('post_multipart');
+
+        try {
+            $this->service($client)->submit_job(self::TUTOR_ENDPOINT, $this->payload(), self::COMPONENT, quota: $quota);
+            $this->fail('A send over the course quota must be refused.');
+        } catch (job_quota_exceeded_exception $e) {
+            $this->assertSame('error:job_quota_exceeded', $e->errorcode);
+        }
+        $this->assertSame($before, $DB->count_records('local_dixeo_jobs'));
+    }
+
+    /**
+     * Register course jobs created at a given time.
+     *
+     * @param int $count Number of jobs.
+     * @param string $operation API operation label.
+     * @param int $courseid Course id.
+     * @param int $userid User id.
+     * @param string $component Originating component.
+     * @param int $timecreated Creation time.
+     * @param string $prefix Job id prefix.
+     */
+    private function register_course_jobs(
+        int $count,
+        string $operation,
+        int $courseid,
+        int $userid,
+        string $component,
+        int $timecreated,
+        string $prefix = ''
+    ): void {
+        global $DB;
+
+        $repo = new job_repository();
+        if ($prefix === '') {
+            $prefix = 'job-' . substr(md5($operation . '/' . $courseid . '/' . $userid . '/' . $component), 0, 12) . '-';
+        }
+        for ($i = 0; $i < $count; $i++) {
+            $record = $repo->register($prefix . $i . '-' . $timecreated, $courseid, $userid, 'default', $operation, $component);
+            $DB->set_field('local_dixeo_jobs', 'timecreated', $timecreated, ['id' => $record->id]);
+        }
     }
 
     /**

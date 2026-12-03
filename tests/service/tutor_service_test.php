@@ -28,9 +28,12 @@ namespace local_dixeo;
 use local_dixeo\api\client;
 use local_dixeo\dto\operation_result;
 use local_dixeo\dto\tutor_message;
+use local_dixeo\exception\job_quota_exceeded_exception;
 use local_dixeo\external\service_factory;
+use local_dixeo\repository\job_repository;
 use local_dixeo\service\file_sync_service;
 use local_dixeo\service\job_service;
+use local_dixeo\service\tutor_limits;
 use local_dixeo\service\tutor_service;
 use local_dixeo\service\tutor_usage_recorder;
 
@@ -75,6 +78,52 @@ final class tutor_service_test extends \advanced_testcase {
 
         $this->assertSame('job-sync', $result->jobid);
         $this->assertDebuggingCalled();
+    }
+
+    /**
+     * Once the learner used up the tutor turns for the course in the window, the next turn is
+     * refused before anything is posted or recorded.
+     */
+    public function test_submit_refuses_a_turn_over_the_limit_without_post_or_usage(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $this->stub_file_sync_service();
+        $repo = new job_repository();
+        for ($i = 0; $i < tutor_limits::TURNS_PER_HOUR; $i++) {
+            $repo->register('job-turn-' . $i, (int) $course->id, (int) $user->id, 'default', 'tutor_message', 'block_dixeo_tutor');
+        }
+        $client = $this->createMock(client::class);
+        $client->expects($this->never())->method('post');
+        $jobs = $DB->count_records('local_dixeo_jobs');
+
+        try {
+            (new tutor_service(new job_service($client, null, $repo), $client))->submit(
+                (int) $course->id,
+                (int) $user->id,
+                new tutor_message(tutor_message::ROLE_USER, 'Hello', ['schema' => 'page', 'version' => 1])
+            );
+            $this->fail('A turn over the limit must be refused.');
+        } catch (job_quota_exceeded_exception $e) {
+            $this->assertSame('error:job_quota_exceeded', $e->errorcode);
+        }
+
+        $this->assertSame($jobs, $DB->count_records('local_dixeo_jobs'));
+        $this->assertSame(0, $DB->count_records(tutor_usage_recorder::TABLE_EVENT));
+    }
+
+    /**
+     * The tutor turn quota is a course quota of TURNS_PER_HOUR jobs in a rolling hour.
+     */
+    public function test_tutor_limits_are_rolling_course_quotas(): void {
+        $turns = tutor_limits::turns();
+        $generations = tutor_limits::generations();
+
+        $this->assertSame([60, HOURSECS, 'course'], [$turns->limit, $turns->windowseconds, $turns->scope]);
+        $this->assertSame([10, HOURSECS, 'course'], [$generations->limit, $generations->windowseconds, $generations->scope]);
     }
 
     public function test_add_message_stores_a_notice_without_reply_sync_or_job(): void {

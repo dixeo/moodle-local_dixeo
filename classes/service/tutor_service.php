@@ -34,6 +34,7 @@ use local_dixeo\context\context_builder_factory;
 use local_dixeo\dto\job_binding_metadata;
 use local_dixeo\dto\operation_result;
 use local_dixeo\dto\tutor_message;
+use local_dixeo\exception\job_quota_exceeded_exception;
 use local_dixeo\external\service_factory;
 use local_dixeo\service\tutor_usage_recorder;
 
@@ -80,6 +81,7 @@ class tutor_service {
      * @param int $cmid Optional course module id for usage analytics.
      * @return operation_result Pending operation result with jobid.
      * @throws api_exception If the API request fails.
+     * @throws job_quota_exceeded_exception When the learner used up the tutor turns for the course.
      */
     public function submit(
         int $courseid,
@@ -103,7 +105,8 @@ class tutor_service {
             '/v1/tutor/messages',
             $payload,
             'block_dixeo_tutor',
-            job_binding_metadata::for_course($courseid)
+            job_binding_metadata::for_course($courseid),
+            quota: tutor_limits::turns()
         );
 
         (new tutor_usage_recorder())->record_message($userid, $courseid, $mode, $cmid);

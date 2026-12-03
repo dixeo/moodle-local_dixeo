@@ -40,6 +40,43 @@ final class job_quota_test extends \basic_testcase {
         $this->assertSame(5, $quota->locktimeout);
 
         $this->assertSame(0, (new job_quota(1, 1, 1, 0))->locktimeout);
+        $this->assertSame(job_quota::SCOPE_MODULE, $quota->scope);
+    }
+
+    /**
+     * An unknown scope is refused.
+     */
+    public function test_unknown_scope_is_refused(): void {
+        $this->expectException(\coding_exception::class);
+        $this->expectExceptionMessage('Invalid job quota scope.');
+
+        new job_quota(10, 3600, 1, 5, 'site');
+    }
+
+    /**
+     * A course quota keeps its values and has the course scope.
+     */
+    public function test_per_course_values(): void {
+        $quota = job_quota::per_course(60, HOURSECS);
+
+        $this->assertSame(60, $quota->limit);
+        $this->assertSame(HOURSECS, $quota->windowseconds);
+        $this->assertSame(1, $quota->jobsneeded);
+        $this->assertSame(5, $quota->locktimeout);
+        $this->assertSame(job_quota::SCOPE_COURSE, $quota->scope);
+
+        $custom = job_quota::per_course(3, 60, 2, 0);
+        $this->assertSame([3, 60, 2, 0], [$custom->limit, $custom->windowseconds, $custom->jobsneeded, $custom->locktimeout]);
+    }
+
+    /**
+     * A course quota with out-of-range values is refused.
+     */
+    public function test_per_course_invalid_values_are_refused(): void {
+        $this->expectException(\coding_exception::class);
+        $this->expectExceptionMessage('Invalid job quota.');
+
+        job_quota::per_course(0, HOURSECS);
     }
 
     /**
@@ -76,5 +113,17 @@ final class job_quota_test extends \basic_testcase {
      */
     public function test_lock_key(): void {
         $this->assertSame('plagiarism_dixeo_42_7', job_quota::lock_key('plagiarism_dixeo', 42, 7));
+    }
+
+    /**
+     * The course lock key names the component, the user, the course and the operation, and never
+     * equals a module lock key built from the same numbers.
+     */
+    public function test_course_lock_key(): void {
+        $key = job_quota::course_lock_key('block_dixeo_tutor', 42, 7, 'tutor_message');
+
+        $this->assertSame('block_dixeo_tutor_42_c7_tutor_message', $key);
+        $this->assertNotSame(job_quota::lock_key('block_dixeo_tutor', 42, 7), $key);
+        $this->assertNotSame($key, job_quota::course_lock_key('block_dixeo_tutor', 42, 7, 'module_generate'));
     }
 }

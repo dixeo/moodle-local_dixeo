@@ -32,6 +32,8 @@ use local_dixeo\api\exception\api_exception;
 use local_dixeo\context\context_builder_factory;
 use local_dixeo\context\course_context_builder;
 use local_dixeo\dto\job_binding_metadata;
+use local_dixeo\dto\job_quota;
+use local_dixeo\exception\job_quota_exceeded_exception;
 use local_dixeo\job_access_mode;
 use local_dixeo\dto\operation_result;
 use local_dixeo\util\input_limits;
@@ -166,14 +168,17 @@ class module_generation_service {
      * @param string $instructions Instructions for the AI.
      * @param string $context Course/section context in markdown format.
      * @param int|null $courseid Optional course ID for RAG file search.
+     * @param job_quota|null $quota Optional limit on the user's recent jobs; none by default.
      * @return operation_result Pending operation result with jobid.
      * @throws api_exception If the API request fails.
+     * @throws job_quota_exceeded_exception When a quota is given and used up.
      */
     public function submit_generate_job(
         string $moduletype,
         string $instructions,
         string $context,
-        ?int $courseid = null
+        ?int $courseid = null,
+        ?job_quota $quota = null
     ): operation_result {
         $payload = $this->build_payload($moduletype, $instructions, $context, $courseid);
 
@@ -182,7 +187,8 @@ class module_generation_service {
             $payload,
             $this->component,
             job_binding_metadata::resolve_for_submit($payload, $courseid, $this->jobmetadata),
-            job_access_mode::COURSE_SHARED
+            job_access_mode::COURSE_SHARED,
+            quota: $quota
         );
     }
 

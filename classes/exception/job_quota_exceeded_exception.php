@@ -17,10 +17,10 @@
 namespace local_dixeo\exception;
 
 /**
- * A job send was refused because the user's job quota for the course module is used up.
+ * A job send was refused because the user's job quota for its scope is used up.
  *
  * Thrown by job_service before anything is posted, also when another send by the same user
- * for the same module holds the quota lock past the quota's lock timeout.
+ * in the same quota scope holds the quota lock past the quota's lock timeout.
  *
  * @package    local_dixeo
  * @copyright  2026 Edunao SAS (contact@edunao.com)
