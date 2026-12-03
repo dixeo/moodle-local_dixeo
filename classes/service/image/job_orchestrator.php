@@ -28,8 +28,15 @@ use local_dixeo\service\image\poll\manager as poll_manager;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class job_orchestrator {
+    /** @var string Core lock type that serialises paid starts on one target. */
+    private const LOCK_TYPE = 'local_dixeo_image_job';
+
     /**
-     * Submit and queue.
+     * Track an accepted remote job and queue its poll task.
+     *
+     * New paid starts on a target that allows one job in flight go through
+     * {@see self::submit_exclusive()}, which serialises the check, the submit and this call.
+     *
      * @param image_target $target
      * @param string $remotejobid
      * @param int $userid
@@ -46,6 +53,62 @@ final class job_orchestrator {
     ): void {
         job_repository::upsert($target, $remotejobid, $userid, $metadata);
         poll_manager::queue_poll_task($target, $remotejobid, $userid, 0, $source);
+    }
+
+    /**
+     * Submit a paid remote job for a target that allows one job in flight, and track it.
+     *
+     * A core lock per target location hash is held around the in-flight check, the remote
+     * submit, the job row upsert and the poll queue, so concurrent starts on the same target
+     * never both reach the paid submit. The lock is never waited for: a concurrent start is
+     * refused at once. When tracking fails after the remote job was accepted, the remote job
+     * is cancelled (best effort) and the error is rethrown.
+     *
+     * @param image_target $target
+     * @param int $userid Job owner.
+     * @param \Closure $submit fn(): string; performs the remote submit and returns the remote job id. Throws on failure.
+     * @param array $metadata Extra job row fields (as {@see self::submit_and_queue()}).
+     * @param string $source Poll apply source label.
+     * @return string Remote job id.
+     * @throws \moodle_exception dixeo_image_job_locked when another request holds the target or a job is in flight.
+     * @throws \moodle_exception dixeo_image_job_empty_result when the submit returns no job id.
+     */
+    public static function submit_exclusive(
+        image_target $target,
+        int $userid,
+        \Closure $submit,
+        array $metadata = [],
+        string $source = 'generated'
+    ): string {
+        $lock = \core\lock\lock_config::get_lock_factory(self::LOCK_TYPE)
+            ->get_lock('target_' . $target->get_location_hash(), 0);
+        if (!$lock) {
+            throw new \moodle_exception('dixeo_image_job_locked', 'local_dixeo');
+        }
+        try {
+            $active = job_repository::get_active_job($target);
+            if (
+                $active
+                && in_array($active->status, [job_repository::STATUS_PENDING, job_repository::STATUS_PROCESSING], true)
+            ) {
+                throw new \moodle_exception('dixeo_image_job_locked', 'local_dixeo');
+            }
+
+            $jobid = trim((string) $submit());
+            if ($jobid === '') {
+                throw new \moodle_exception('dixeo_image_job_empty_result', 'local_dixeo');
+            }
+
+            try {
+                self::submit_and_queue($target, $jobid, $userid, $metadata, $source);
+            } catch (\Throwable $e) {
+                self::cancel_remote($jobid);
+                throw $e;
+            }
+            return $jobid;
+        } finally {
+            $lock->release();
+        }
     }
 
     /**
