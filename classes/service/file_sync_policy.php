@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Resolves file-sync defaults and Dixeo block presence for courses.
+ * Block lookups used by the file sync upgrade step.
  *
  * @package    local_dixeo
  * @copyright  2026 Edunao SAS (contact@edunao.com)
@@ -25,14 +25,14 @@
 namespace local_dixeo\service;
 
 /**
- * Policy helpers for per-course file sync defaults and UI gating.
+ * Block lookups used by the file sync upgrade step.
  */
 final class file_sync_policy {
-    /** @var string[] Block types whose course pages show the file sync status. */
+    /** @var string[] Block types whose courses the file sync upgrade step turns sync on for. */
     private const SYNC_BLOCK_NAMES = ['dixeo_tutor', 'dixeo_modulegen'];
 
     /**
-     * Block plugin names that show the file sync status on a course.
+     * Installed block plugin names among the file sync block types.
      *
      * @return string[]
      */
@@ -45,48 +45,6 @@ final class file_sync_policy {
             }
         }
         return $names;
-    }
-
-    /**
-     * Whether the course has at least one tutor or modulegen block instance.
-     *
-     * @param int $courseid The course ID.
-     * @return bool
-     */
-    public static function course_has_sync_blocks(int $courseid): bool {
-        if ($courseid <= SITEID) {
-            return false;
-        }
-
-        $blocknames = self::get_sync_block_names();
-        if ($blocknames === []) {
-            return false;
-        }
-
-        global $DB;
-
-        $coursecontext = \context_course::instance($courseid);
-        [$insql, $params] = $DB->get_in_or_equal($blocknames, SQL_PARAMS_NAMED, 'bn');
-        $params['coursectx'] = $coursecontext->id;
-        $params['coursepath'] = $coursecontext->path . '/%';
-
-        $sql = "SELECT 1
-                  FROM {block_instances} bi
-                  JOIN {context} ctx ON ctx.id = bi.parentcontextid
-                 WHERE bi.blockname $insql
-                   AND (ctx.id = :coursectx OR ctx.path LIKE :coursepath)";
-
-        return $DB->record_exists_sql($sql, $params);
-    }
-
-    /**
-     * Whether the sync indicator pill should render on this course page.
-     *
-     * @param int $courseid The course ID.
-     * @return bool
-     */
-    public static function should_show_sync_indicator(int $courseid): bool {
-        return self::course_has_sync_blocks($courseid);
     }
 
     /**

@@ -33,46 +33,6 @@ use local_dixeo\service\file_sync_policy;
  * @covers \local_dixeo\service\file_sync_policy
  */
 final class file_sync_policy_test extends \advanced_testcase {
-    public function test_course_has_sync_blocks_false_for_site_course(): void {
-        $this->resetAfterTest();
-
-        $this->assertFalse(file_sync_policy::course_has_sync_blocks(SITEID));
-    }
-
-    public function test_course_has_sync_blocks_detects_tutor_block(): void {
-        global $DB;
-
-        $this->resetAfterTest();
-
-        if (!file_sync_policy::get_sync_block_names()) {
-            $this->markTestSkipped('No sync blocks installed in this environment.');
-        }
-
-        $course = $this->getDataGenerator()->create_course();
-        $coursecontext = \context_course::instance($course->id);
-
-        $hadblocksbefore = file_sync_policy::course_has_sync_blocks($course->id);
-
-        $blockname = file_sync_policy::get_sync_block_names()[0];
-        $DB->insert_record('block_instances', (object) [
-            'blockname' => $blockname,
-            'parentcontextid' => $coursecontext->id,
-            'showinsubcontexts' => 0,
-            'pagetypepattern' => '*',
-            'defaultregion' => 'side-pre',
-            'defaultweight' => 0,
-            'configdata' => '',
-            'timecreated' => time(),
-            'timemodified' => time(),
-        ]);
-
-        $this->assertTrue(file_sync_policy::course_has_sync_blocks($course->id));
-        $this->assertTrue(file_sync_policy::should_show_sync_indicator($course->id));
-        if (!$hadblocksbefore) {
-            $this->assertFalse($hadblocksbefore);
-        }
-    }
-
     public function test_resolve_courseid_from_block_parent(): void {
         $this->resetAfterTest();
 

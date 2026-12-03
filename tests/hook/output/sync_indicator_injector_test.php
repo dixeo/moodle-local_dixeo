@@ -19,10 +19,9 @@ namespace local_dixeo\hook\output;
 use core\hook\output\before_footer_html_generation;
 use core\hook\output\before_standard_top_of_body_html_generation;
 use local_dixeo\external\service_factory;
-use local_dixeo\service\file_sync_policy;
 
 /**
- * The file sync pill opens the course settings modal on Status.
+ * The file sync pill follows the course file sync state and opens the course settings modal on Status.
  *
  * @package    local_dixeo
  * @copyright  2026 Dixeo
@@ -31,40 +30,27 @@ use local_dixeo\service\file_sync_policy;
  */
 final class sync_indicator_injector_test extends \advanced_testcase {
     /**
-     * A course with a sync block gets a pill that opens the Status tab, and no dropdown.
+     * @var int Database reads of a repeated title-placement callback on a course where sync is on: the
+     * course pill placement setting and the course file sync status row. No block table is read.
      */
-    public function test_pill_opens_the_status_tab(): void {
-        global $COURSE, $DB, $PAGE;
+    private const PILL_READ_BUDGET = 2;
 
+    protected function setUp(): void {
+        parent::setUp();
         $this->resetAfterTest();
         $this->setAdminUser();
+    }
 
-        if (!file_sync_policy::get_sync_block_names()) {
-            $this->markTestSkipped('No sync blocks installed in this environment.');
-        }
+    /**
+     * A course with sync on and no Dixeo block gets a pill that opens the Status tab, and no dropdown.
+     */
+    public function test_pill_opens_the_status_tab(): void {
+        global $PAGE;
 
-        $course = $this->getDataGenerator()->create_course();
-        $context = \context_course::instance($course->id);
-        $DB->insert_record('block_instances', (object) [
-            'blockname' => file_sync_policy::get_sync_block_names()[0],
-            'parentcontextid' => $context->id,
-            'showinsubcontexts' => 0,
-            'pagetypepattern' => '*',
-            'defaultregion' => 'side-pre',
-            'defaultweight' => 0,
-            'configdata' => '',
-            'timecreated' => time(),
-            'timemodified' => time(),
-        ]);
+        [$course, $context] = $this->course_with_sync_on();
+        $this->open_course_page($course, $context);
 
-        $COURSE = $course;
-        $PAGE->set_course($course);
-        $PAGE->set_context($context);
-        $PAGE->set_pagelayout('course');
-
-        $hook = new before_standard_top_of_body_html_generation($PAGE->get_renderer('core'));
-        sync_indicator_injector::callback($hook);
-        $html = $hook->get_output();
+        $html = $this->render_title();
 
         $this->assertStringContainsString('data-action="local-dixeo-settings-open"', $html);
         $this->assertStringContainsString('data-initial="status"', $html);
@@ -79,9 +65,7 @@ final class sync_indicator_injector_test extends \advanced_testcase {
         $this->assertStringContainsString('local_dixeo/sync_indicator', $end);
         $this->assertStringContainsString('"coursetitle"', $end);
 
-        $footer = new before_footer_html_generation($PAGE->get_renderer('core'));
-        sync_indicator_injector::footer($footer);
-        $this->assertSame('', $footer->get_output());
+        $this->assertSame('', $this->render_footer());
     }
 
     /**
@@ -90,17 +74,13 @@ final class sync_indicator_injector_test extends \advanced_testcase {
     public function test_footer_placement_injects_the_pill_in_the_footer(): void {
         global $PAGE;
 
-        [$course, $context] = $this->course_with_sync_block();
+        [$course, $context] = $this->course_with_sync_on();
         service_factory::get_settings_config()->set('local_dixeo', 'filesync_pill', $context, 'footer');
         $this->open_course_page($course, $context);
 
-        $top = new before_standard_top_of_body_html_generation($PAGE->get_renderer('core'));
-        sync_indicator_injector::callback($top);
-        $this->assertSame('', $top->get_output());
+        $this->assertSame('', $this->render_title());
 
-        $footer = new before_footer_html_generation($PAGE->get_renderer('core'));
-        sync_indicator_injector::footer($footer);
-        $html = $footer->get_output();
+        $html = $this->render_footer();
         $this->assertStringContainsString('dixeo-sync-indicator--footer', $html);
         $this->assertStringContainsString('data-initial="status"', $html);
         $this->assertStringContainsString('"footer"', $PAGE->requires->get_end_code());
@@ -112,38 +92,120 @@ final class sync_indicator_injector_test extends \advanced_testcase {
     public function test_hidden_placement_omits_the_pill(): void {
         global $PAGE;
 
-        [$course, $context] = $this->course_with_sync_block();
+        [$course, $context] = $this->course_with_sync_on();
         service_factory::get_settings_config()->set('local_dixeo', 'filesync_pill', $context, 'hidden');
         $this->open_course_page($course, $context);
 
-        $top = new before_standard_top_of_body_html_generation($PAGE->get_renderer('core'));
-        sync_indicator_injector::callback($top);
-        $footer = new before_footer_html_generation($PAGE->get_renderer('core'));
-        sync_indicator_injector::footer($footer);
-
-        $this->assertSame('', $top->get_output());
-        $this->assertSame('', $footer->get_output());
+        $this->assertSame('', $this->render_title());
+        $this->assertSame('', $this->render_footer());
         $this->assertStringNotContainsString('local_dixeo/sync_indicator', $PAGE->requires->get_end_code());
     }
 
     /**
-     * Course that has one file-sync block instance.
+     * A tutor block does not show the pill while sync is off, never turned on or paused.
+     */
+    public function test_no_pill_when_sync_is_off_even_with_a_tutor_block(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $this->add_block($context, 'dixeo_tutor');
+        $this->assertFalse(service_factory::get_file_sync_service()->get_status((int) $course->id)->enabled);
+        $this->open_course_page($course, $context);
+
+        $this->assertSame('', $this->render_title());
+
+        service_factory::get_file_sync_service()->enable_sync((int) $course->id, (int) get_admin()->id);
+        $this->assertStringContainsString('data-initial="status"', $this->render_title());
+
+        service_factory::get_file_sync_service()->disable_sync((int) $course->id, (int) get_admin()->id);
+        $this->assertFalse(service_factory::get_file_sync_service()->get_status((int) $course->id)->enabled);
+        $this->assertSame('', $this->render_title());
+    }
+
+    /**
+     * Removing a Dixeo block does not remove the pill while sync stays on.
+     */
+    public function test_pill_ignores_block_removal(): void {
+        global $DB;
+
+        [$course, $context] = $this->course_with_sync_on();
+        $blockid = $this->add_block($context, 'dixeo_tutor');
+        $DB->delete_records('block_instances', ['id' => $blockid]);
+        $this->open_course_page($course, $context);
+
+        $this->assertStringContainsString('data-initial="status"', $this->render_title());
+    }
+
+    /**
+     * A user who can neither generate nor manage file sync gets no pill.
+     */
+    public function test_no_pill_without_generate_or_syncfiles(): void {
+        [$course, $context] = $this->course_with_sync_on();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->setUser($student);
+        $this->assertFalse(has_capability('local/dixeo:generate', $context));
+        $this->assertFalse(has_capability('local/dixeo:syncfiles', $context));
+        $this->open_course_page($course, $context);
+
+        $this->assertSame('', $this->render_title());
+        $this->assertSame('', $this->render_footer());
+    }
+
+    /**
+     * A course with Dixeo off gets no pill, even with sync on.
+     */
+    public function test_no_pill_when_dixeo_is_off_for_the_course(): void {
+        [$course, $context] = $this->course_with_sync_on();
+        service_factory::get_settings_config()->set('local_dixeo', 'enabled', $context, '0');
+        $this->assertFalse(service_factory::get_settings_config()->enabled_for($context));
+        $this->open_course_page($course, $context);
+
+        $this->assertSame('', $this->render_title());
+        $this->assertSame('', $this->render_footer());
+    }
+
+    /**
+     * Rendering the pill reads no block table and stays within a fixed read budget.
+     */
+    public function test_pill_read_budget(): void {
+        global $DB;
+
+        [$course, $context] = $this->course_with_sync_on();
+        $this->open_course_page($course, $context);
+        $this->render_title();
+
+        $reads = $DB->perf_get_reads();
+        $html = $this->render_title();
+        $used = $DB->perf_get_reads() - $reads;
+
+        $this->assertStringContainsString('data-initial="status"', $html);
+        $this->assertLessThanOrEqual(self::PILL_READ_BUDGET, $used);
+    }
+
+    /**
+     * Course with Dixeo on and file sync turned on by the administrator.
      *
      * @return array{0: \stdClass, 1: \context_course}
      */
-    private function course_with_sync_block(): array {
-        global $DB;
-
-        $this->resetAfterTest();
-        $this->setAdminUser();
-        if (!file_sync_policy::get_sync_block_names()) {
-            $this->markTestSkipped('No sync blocks installed in this environment.');
-        }
-
+    private function course_with_sync_on(): array {
         $course = $this->getDataGenerator()->create_course();
         $context = \context_course::instance($course->id);
-        $DB->insert_record('block_instances', (object) [
-            'blockname' => file_sync_policy::get_sync_block_names()[0],
+        service_factory::get_file_sync_service()->enable_sync((int) $course->id, (int) get_admin()->id);
+        $this->assertTrue(service_factory::get_file_sync_service()->get_status((int) $course->id)->enabled);
+        return [$course, $context];
+    }
+
+    /**
+     * Add one block instance to a course.
+     *
+     * @param \context_course $context Course context.
+     * @param string $blockname Block name.
+     * @return int Block instance id.
+     */
+    private function add_block(\context_course $context, string $blockname): int {
+        global $DB;
+
+        return (int) $DB->insert_record('block_instances', (object) [
+            'blockname' => $blockname,
             'parentcontextid' => $context->id,
             'showinsubcontexts' => 0,
             'pagetypepattern' => '*',
@@ -153,7 +215,6 @@ final class sync_indicator_injector_test extends \advanced_testcase {
             'timecreated' => time(),
             'timemodified' => time(),
         ]);
-        return [$course, $context];
     }
 
     /**
@@ -165,9 +226,36 @@ final class sync_indicator_injector_test extends \advanced_testcase {
     private function open_course_page(\stdClass $course, \context_course $context): void {
         global $COURSE, $PAGE;
 
+        $PAGE = new \moodle_page();
         $COURSE = $course;
         $PAGE->set_course($course);
         $PAGE->set_context($context);
         $PAGE->set_pagelayout('course');
+    }
+
+    /**
+     * Output of the title placement callback.
+     *
+     * @return string
+     */
+    private function render_title(): string {
+        global $PAGE;
+
+        $hook = new before_standard_top_of_body_html_generation($PAGE->get_renderer('core'));
+        sync_indicator_injector::callback($hook);
+        return $hook->get_output();
+    }
+
+    /**
+     * Output of the footer placement callback.
+     *
+     * @return string
+     */
+    private function render_footer(): string {
+        global $PAGE;
+
+        $hook = new before_footer_html_generation($PAGE->get_renderer('core'));
+        sync_indicator_injector::footer($hook);
+        return $hook->get_output();
     }
 }

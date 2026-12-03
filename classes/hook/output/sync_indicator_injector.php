@@ -17,8 +17,8 @@
 /**
  * Hook callback for injecting the sync indicator into pages.
  *
- * Injects the file sync pill into course pages for users with the appropriate capability.
- * The pill opens the Dixeo settings modal on the Status tab.
+ * Injects the file sync pill into course pages where file sync is on, for users with the
+ * appropriate capability. The pill opens the Dixeo settings modal on the Status tab.
  *
  * @package    local_dixeo
  * @copyright  2025 Edunao SAS (contact@edunao.com)
@@ -32,7 +32,6 @@ use core\hook\output\before_footer_html_generation;
 use core\hook\output\before_standard_top_of_body_html_generation;
 use local_dixeo\admin_setting_modal_open;
 use local_dixeo\external\service_factory;
-use local_dixeo\service\file_sync_policy;
 
 /**
  * Callback class for injecting sync indicator.
@@ -74,7 +73,10 @@ class sync_indicator_injector {
     }
 
     /**
-     * Inject the pill for one placement. Hidden courses get no pill. The other placement is skipped.
+     * Inject the pill for one placement while file sync is on for the course.
+     *
+     * Hidden courses get no pill. The other placement is skipped. A pill already open when sync
+     * is turned off shows its paused state until the next page load, which renders none.
      *
      * @param before_standard_top_of_body_html_generation|before_footer_html_generation $hook The hook instance.
      * @param string $placement coursetitle or footer.
@@ -112,15 +114,12 @@ class sync_indicator_injector {
             return;
         }
 
-        if (!file_sync_policy::should_show_sync_indicator($COURSE->id)) {
+        $status = service_factory::get_file_sync_service()->get_status($COURSE->id);
+        if (empty($status->enabled)) {
             return;
         }
 
         $canmanagesync = has_capability('local/dixeo:syncfiles', $context);
-
-        // Get sync status.
-        $service = service_factory::get_file_sync_service();
-        $status = $service->get_status($COURSE->id);
 
         // Prepare template context.
         $templatecontext = self::prepare_template_context($COURSE->id, $status, $canmanagesync);
