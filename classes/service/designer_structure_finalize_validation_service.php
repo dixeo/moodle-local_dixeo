@@ -45,6 +45,15 @@ class designer_structure_finalize_validation_service {
     /** @var int Same minimum as block_dixeo_modulegen AI instructions. */
     public const MIN_MODULE_INSTRUCTIONS_CHARS = 10;
 
+    /** @var int Most sections one finalize may create. */
+    public const MAX_SECTIONS = 50;
+
+    /** @var int Most activities one section may hold. */
+    public const MAX_MODULES_PER_SECTION = 30;
+
+    /** @var int Most activities one finalize may generate. */
+    public const MAX_MODULES_TOTAL = 300;
+
     /** @var module_types_service|null */
     private $moduletypesservice;
 
@@ -101,6 +110,12 @@ class designer_structure_finalize_validation_service {
             return $issues;
         }
 
+        // An oversized structure is refused before the per-field walk, which costs a string lookup per issue.
+        $countissues = self::count_limit_issues(array_values($sections));
+        if ($countissues !== []) {
+            return array_merge($issues, $countissues);
+        }
+
         $bytype = $this->load_module_type_index();
 
         foreach (array_values($sections) as $sidx => $sectiondata) {
@@ -133,6 +148,51 @@ class designer_structure_finalize_validation_service {
                 }
                 $this->validate_module($module, $sidx, $midx, $bytype, $issues);
             }
+        }
+
+        return $issues;
+    }
+
+    /**
+     * Issues for a structure larger than finalize accepts; empty when within the limits.
+     *
+     * Only array `modules` values are counted; other shapes are reported by the field checks.
+     *
+     * @param array $sections Sections list of the unwrapped course structure.
+     * @return array<int, array{path: string, message: string}>
+     */
+    public static function count_limit_issues(array $sections): array {
+        $issues = [];
+        if (count($sections) > self::MAX_SECTIONS) {
+            $issues[] = [
+                'path' => '',
+                'message' => get_string('designerstructurevalidate_too_many_sections', 'local_dixeo', self::MAX_SECTIONS),
+            ];
+        }
+
+        $total = 0;
+        foreach (array_values($sections) as $sidx => $sectiondata) {
+            if (!is_array($sectiondata) || !isset($sectiondata['modules']) || !is_array($sectiondata['modules'])) {
+                continue;
+            }
+            $count = count($sectiondata['modules']);
+            $total += $count;
+            if ($count > self::MAX_MODULES_PER_SECTION) {
+                $issues[] = [
+                    'path' => 'sections[' . (int) $sidx . '].title',
+                    'message' => get_string('designerstructurevalidate_section_too_many_modules', 'local_dixeo', (object) [
+                        'section' => $sidx + 1,
+                        'max' => self::MAX_MODULES_PER_SECTION,
+                    ]),
+                ];
+            }
+        }
+
+        if ($total > self::MAX_MODULES_TOTAL) {
+            $issues[] = [
+                'path' => '',
+                'message' => get_string('designerstructurevalidate_too_many_modules', 'local_dixeo', self::MAX_MODULES_TOTAL),
+            ];
         }
 
         return $issues;

@@ -377,4 +377,133 @@ final class designer_structure_finalize_validation_service_test extends \advance
         );
         $this->assertSame($expected, $issues[0]['message']);
     }
+
+    /**
+     * Build a structure from per-section module counts; modules have empty titles so a field walk reports them.
+     *
+     * @param int[] $modulecounts Number of modules in each section.
+     * @return array
+     */
+    private function structure_with_module_counts(array $modulecounts): array {
+        $sections = [];
+        foreach ($modulecounts as $i => $count) {
+            $sections[] = [
+                'title' => 'Section ' . ($i + 1),
+                'modules' => array_fill(0, $count, [
+                    'type' => 'page',
+                    'title' => '',
+                    'instructions' => 'Explain the goals in depth.',
+                ]),
+            ];
+        }
+        return ['course_structure' => ['title' => 'Course', 'sections' => $sections]];
+    }
+
+    /**
+     * Validator whose module catalogue must not be loaded, proving the field walk is skipped.
+     *
+     * @return designer_structure_finalize_validation_service
+     */
+    private function validator_without_field_walk(): designer_structure_finalize_validation_service {
+        $mock = $this->createMock(module_types_service::class);
+        $mock->expects($this->never())->method('get_module_types_cached');
+        return new designer_structure_finalize_validation_service($mock);
+    }
+
+    public function test_too_many_sections_report_one_count_issue_and_skip_field_walk(): void {
+        $counts = array_fill(0, designer_structure_finalize_validation_service::MAX_SECTIONS + 1, 1);
+        $issues = $this->validator_without_field_walk()->validate_with_field_issues(
+            $this->structure_with_module_counts($counts)
+        );
+
+        $this->assertSame([[
+            'path' => '',
+            'message' => get_string(
+                'designerstructurevalidate_too_many_sections',
+                'local_dixeo',
+                designer_structure_finalize_validation_service::MAX_SECTIONS
+            ),
+        ]], $issues);
+    }
+
+    public function test_section_over_module_cap_reports_section_issue(): void {
+        $counts = [1, designer_structure_finalize_validation_service::MAX_MODULES_PER_SECTION + 1];
+        $issues = $this->validator_without_field_walk()->validate_with_field_issues(
+            $this->structure_with_module_counts($counts)
+        );
+
+        $this->assertSame([[
+            'path' => 'sections[1].title',
+            'message' => get_string('designerstructurevalidate_section_too_many_modules', 'local_dixeo', (object) [
+                'section' => 2,
+                'max' => designer_structure_finalize_validation_service::MAX_MODULES_PER_SECTION,
+            ]),
+        ]], $issues);
+    }
+
+    public function test_too_many_modules_in_total_report_one_count_issue(): void {
+        // Eleven sections: ten of 28 and one of 21, so 301 modules with no section over its cap.
+        $counts = array_merge(array_fill(0, 10, 28), [21]);
+        $this->assertSame(designer_structure_finalize_validation_service::MAX_MODULES_TOTAL + 1, array_sum($counts));
+
+        $issues = $this->validator_without_field_walk()->validate_with_field_issues(
+            $this->structure_with_module_counts($counts)
+        );
+
+        $this->assertSame([[
+            'path' => '',
+            'message' => get_string(
+                'designerstructurevalidate_too_many_modules',
+                'local_dixeo',
+                designer_structure_finalize_validation_service::MAX_MODULES_TOTAL
+            ),
+        ]], $issues);
+    }
+
+    public function test_structure_at_every_limit_reports_no_count_issue(): void {
+        $sections = $this->structure_with_module_counts(
+            array_merge(
+                array_fill(0, 10, designer_structure_finalize_validation_service::MAX_MODULES_PER_SECTION),
+                array_fill(0, designer_structure_finalize_validation_service::MAX_SECTIONS - 10, 0)
+            )
+        )['course_structure']['sections'];
+        $this->assertCount(designer_structure_finalize_validation_service::MAX_SECTIONS, $sections);
+        $this->assertSame(
+            designer_structure_finalize_validation_service::MAX_MODULES_TOTAL,
+            array_sum(array_map(static fn(array $s): int => count($s['modules']), $sections))
+        );
+
+        $this->assertSame([], designer_structure_finalize_validation_service::count_limit_issues($sections));
+    }
+
+    public function test_count_limits_ignore_non_array_modules(): void {
+        $sections = [['title' => 'A', 'modules' => 'x'], 'not a section'];
+
+        $this->assertSame([], designer_structure_finalize_validation_service::count_limit_issues($sections));
+    }
+
+    public function test_validate_returns_formatted_count_messages(): void {
+        $counts = array_merge(
+            array_fill(0, designer_structure_finalize_validation_service::MAX_SECTIONS, 0),
+            [designer_structure_finalize_validation_service::MAX_MODULES_PER_SECTION + 1]
+        );
+        $messages = $this->validator_without_field_walk()->validate($this->structure_with_module_counts($counts));
+
+        $sectionmessage = get_string('designerstructurevalidate_section_too_many_modules', 'local_dixeo', (object) [
+            'section' => designer_structure_finalize_validation_service::MAX_SECTIONS + 1,
+            'max' => designer_structure_finalize_validation_service::MAX_MODULES_PER_SECTION,
+        ]);
+        $this->assertSame([
+            get_string(
+                'designerstructurevalidate_too_many_sections',
+                'local_dixeo',
+                designer_structure_finalize_validation_service::MAX_SECTIONS
+            ),
+            get_string(
+                'designerstructurevalidate_aggregate_prefix_section_only',
+                'local_dixeo',
+                ['section' => designer_structure_finalize_validation_service::MAX_SECTIONS + 1]
+            ) . ' ' . $sectionmessage,
+        ], $messages);
+    }
 }
