@@ -35,6 +35,7 @@ final class save_consent_test extends \advanced_testcase {
         global $DB;
 
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         $user = $this->getDataGenerator()->create_user();
         $accepted = $this->getDataGenerator()->create_user();
         (new consent_service())->accept((int) $accepted->id);
@@ -60,6 +61,7 @@ final class save_consent_test extends \advanced_testcase {
      */
     public function test_choices_recorded_for_the_user(): void {
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         $user = $this->getDataGenerator()->create_user();
         $this->setUser($user);
 
@@ -68,5 +70,26 @@ final class save_consent_test extends \advanced_testcase {
 
         save_consent::execute('withdrawterms', false);
         $this->assertFalse((new consent_service())->terms_current((int) $user->id));
+    }
+
+    /**
+     * With the consent switch off, saving is refused and nothing is recorded.
+     */
+    public function test_choices_refused_when_the_switch_is_off(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $rows = $DB->count_records(consent_service::TABLE);
+
+        try {
+            save_consent::execute('saveprocessing', true);
+            $this->fail('Saving must be refused while the consent switch is off.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('nopermissions', $e->errorcode);
+        }
+        $this->assertSame($rows, $DB->count_records(consent_service::TABLE));
     }
 }

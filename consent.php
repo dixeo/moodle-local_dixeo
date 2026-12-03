@@ -30,6 +30,9 @@ require_login(null, false);
 if (isguestuser()) {
     throw new moodle_exception('noguest');
 }
+if (!consent_service::enabled()) {
+    throw new moodle_exception('nopermissions', 'error', '', get_string('consent_manage', 'local_dixeo'));
+}
 
 $action = optional_param('action', '', PARAM_ALPHA);
 if ($action !== '') {

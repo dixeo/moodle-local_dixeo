@@ -65,6 +65,7 @@ final class poll_image_job_submit_test extends \advanced_testcase {
 
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         $this->setAdminUser();
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')->create_terms_acceptance(['userid' => $USER->id]);
         set_config('image_generation_enabled', 1, 'local_dixeo');

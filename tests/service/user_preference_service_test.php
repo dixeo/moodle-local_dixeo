@@ -130,6 +130,7 @@ final class user_preference_service_test extends \advanced_testcase {
      */
     public function test_offers_rows_for_terms_row(): void {
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         $user = $this->getDataGenerator()->create_user(['lang' => 'en']);
         $userid = (int) $user->id;
 
@@ -143,6 +144,29 @@ final class user_preference_service_test extends \advanced_testcase {
         $this->assertTrue(user_preference_service::offers_rows($userid));
 
         $this->assertFalse(user_preference_service::offers_rows((int) guest_user()->id));
+    }
+
+    /**
+     * With the consent switch off, no Terms of Use row is offered; a shown preference still is.
+     */
+    public function test_offers_rows_when_the_consent_switch_is_off(): void {
+        global $CFG;
+
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $user = $this->getDataGenerator()->create_user(['lang' => 'en']);
+        $userid = (int) $user->id;
+        $this->assertCount(1, get_string_manager()->get_list_of_translations());
+
+        $this->assertFalse(user_preference_service::offers_rows($userid));
+
+        $langfolder = $CFG->dataroot . '/lang/xx';
+        check_dir_exists($langfolder);
+        file_put_contents($langfolder . '/langconfig.php', "<?php\n\$string['thislanguage'] = 'Test language';\n");
+        get_string_manager()->reset_caches(true);
+        $this->assertCount(2, get_string_manager()->get_list_of_translations());
+
+        $this->assertTrue(user_preference_service::offers_rows($userid));
     }
 
     /**

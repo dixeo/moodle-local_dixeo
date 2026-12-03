@@ -33,6 +33,7 @@ final class shortcode_service_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         set_config('image_generation_enabled', 1, 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')->create_terms_acceptance(['userid' => get_admin()->id]);

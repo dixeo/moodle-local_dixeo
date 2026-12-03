@@ -41,6 +41,7 @@ final class consent_service_test extends \core_privacy\tests\provider_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         tutor_usage_recorder::allow_without_consent_for_fixtures(false);
     }
 

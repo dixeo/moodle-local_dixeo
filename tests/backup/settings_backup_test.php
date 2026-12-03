@@ -27,6 +27,8 @@ namespace local_dixeo\backup;
 
 use local_dixeo\event\setting_updated;
 use local_dixeo\external\service_factory;
+use local_dixeo\observer\file_sync_observer;
+use local_dixeo\service\consent_service;
 use local_dixeo\service\file_sync_service;
 use local_dixeo\settings\catalogue;
 use local_dixeo\settings\config;
@@ -94,6 +96,7 @@ final class settings_backup_test extends \advanced_testcase {
     public function test_a_restored_file_sync_on_does_not_start_sync_while_the_course_is_off(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')
             ->create_terms_acceptance(['userid' => (int) get_admin()->id]);
         $config = service_factory::get_settings_config();
@@ -111,12 +114,127 @@ final class settings_backup_test extends \advanced_testcase {
     }
 
     /**
+     * A restorer who may manage file sync starts sync, with no recorded acceptance while the consent switch is off.
+     */
+    public function test_a_restored_file_sync_on_starts_sync_for_a_restorer_with_syncfiles(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $this->setAdminUser();
+        $course = $this->course_with_file_sync_on();
+        $this->assertFalse($DB->record_exists(consent_service::TABLE, ['userid' => get_admin()->id]));
+
+        $newcourseid = $this->backup_and_restore((int) $course->id);
+
+        $newcontext = \context_course::instance($newcourseid);
+        $this->assertTrue(has_capability('local/dixeo:syncfiles', $newcontext));
+        $this->assertSame('1', $this->stored($newcontext->id, 'local_dixeo', 'filesync_enabled'));
+        $this->assertTrue((new file_sync_service())->is_enabled($newcourseid));
+    }
+
+    /**
+     * A restorer without local/dixeo:syncfiles in the target course does not start sync; the value waits.
+     */
+    public function test_a_restored_file_sync_on_does_not_start_sync_without_syncfiles(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $this->setAdminUser();
+        $course = $this->course_with_file_sync_on();
+
+        $managerroleid = (int) $DB->get_field('role', 'id', ['shortname' => 'manager'], MUST_EXIST);
+        $restorer = $this->getDataGenerator()->create_user();
+        role_assign($managerroleid, $restorer->id, \context_system::instance());
+        $category = $this->getDataGenerator()->create_category();
+        $categorycontext = \context_coursecat::instance($category->id);
+        assign_capability('local/dixeo:syncfiles', CAP_PROHIBIT, $managerroleid, $categorycontext->id, true);
+        $this->setUser($restorer);
+
+        $newcourseid = $this->backup_and_restore((int) $course->id, (int) $category->id);
+
+        $newcontext = \context_course::instance($newcourseid);
+        $this->assertTrue(has_capability('moodle/course:update', $newcontext));
+        $this->assertFalse(has_capability('local/dixeo:syncfiles', $newcontext));
+        $this->assertTrue(service_factory::get_settings_config()->enabled_for($newcontext));
+        $this->assertSame('1', $this->stored($newcontext->id, 'local_dixeo', 'filesync_enabled'));
+        $this->assertFalse((new file_sync_service())->is_enabled($newcourseid));
+    }
+
+    /**
+     * A restore event with no acting user does not start sync.
+     */
+    public function test_a_restored_file_sync_on_without_a_user_does_not_start_sync(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $DB->delete_records(config::TABLE, [
+            'contextid' => $context->id,
+            'component' => 'local_dixeo',
+            'name' => 'filesync_enabled',
+        ]);
+        $this->insert_row($context->id, 'local_dixeo', 'filesync_enabled', '1');
+        $this->assertTrue(service_factory::get_settings_config()->enabled_for($context));
+        $this->assertFalse((new file_sync_service())->is_enabled((int) $course->id));
+
+        $event = setting_updated::create([
+            'context' => $context,
+            'userid' => 0,
+            'other' => ['component' => 'local_dixeo', 'name' => 'filesync_enabled', 'restored' => true],
+        ]);
+        file_sync_observer::setting_updated($event);
+
+        $this->assertFalse((new file_sync_service())->is_enabled((int) $course->id));
+        $this->assertSame('1', $this->stored($context->id, 'local_dixeo', 'filesync_enabled'));
+    }
+
+    /**
+     * With the consent switch on, a restorer who has not accepted the terms does not start sync.
+     */
+    public function test_a_restored_file_sync_on_waits_for_acceptance_when_the_switch_is_on(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
+        $this->setAdminUser();
+        $course = $this->course_with_file_sync_on();
+        $this->assertFalse($DB->record_exists(consent_service::TABLE, ['userid' => get_admin()->id]));
+
+        $newcourseid = $this->backup_and_restore((int) $course->id);
+
+        $newcontext = \context_course::instance($newcourseid);
+        $this->assertTrue(has_capability('local/dixeo:syncfiles', $newcontext));
+        $this->assertSame('1', $this->stored($newcontext->id, 'local_dixeo', 'filesync_enabled'));
+        $this->assertFalse((new file_sync_service())->is_enabled($newcourseid));
+    }
+
+    /**
+     * A Dixeo-on course whose stored file sync value is On.
+     *
+     * @return \stdClass Course.
+     */
+    private function course_with_file_sync_on(): \stdClass {
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $config = service_factory::get_settings_config();
+        $config->set('local_dixeo', 'enabled', $context, '1');
+        $config->set('local_dixeo', 'filesync_enabled', $context, '1');
+        $this->assertSame('1', $this->stored($context->id, 'local_dixeo', 'filesync_enabled'));
+        return $course;
+    }
+
+    /**
      * Back up a course and restore it into a new course.
      *
      * @param int $courseid Source course id.
+     * @param int $categoryid Category of the new course; 0 creates one.
      * @return int New course id.
      */
-    private function backup_and_restore(int $courseid): int {
+    private function backup_and_restore(int $courseid, int $categoryid = 0): int {
         global $USER;
 
         $bc = new \backup_controller(
@@ -131,8 +249,10 @@ final class settings_backup_test extends \advanced_testcase {
         $bc->execute_plan();
         $bc->destroy();
 
-        $category = $this->getDataGenerator()->create_category();
-        $newcourseid = \restore_dbops::create_new_course('Restored', 'restored' . $courseid, $category->id);
+        if ($categoryid <= 0) {
+            $categoryid = (int) $this->getDataGenerator()->create_category()->id;
+        }
+        $newcourseid = \restore_dbops::create_new_course('Restored', 'restored' . $courseid, $categoryid);
         $rc = new \restore_controller(
             $backupid,
             $newcourseid,

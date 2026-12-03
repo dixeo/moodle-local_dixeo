@@ -45,6 +45,7 @@ final class preferences_link_navigation_test extends \advanced_testcase {
         global $PAGE;
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         $PAGE = new \moodle_page();
     }
 

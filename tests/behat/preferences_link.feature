@@ -10,7 +10,8 @@ Feature: Dixeo preferences link on the user Preferences page
       | student1 | Student   | One      | student1@example.com |
 
   Scenario: A student opens My preferences from their Preferences page
-    Given I log in as "student1"
+    Given the Dixeo consent switch is on
+    And I log in as "student1"
     And I follow "Preferences" in the user menu
     Then I should see "Dixeo preferences"
     When I click on "Dixeo preferences" "link"
@@ -25,5 +26,12 @@ Feature: Dixeo preferences link on the user Preferences page
   Scenario: An administrator sees no Dixeo preferences link on another user's Preferences page
     Given I am on the "student1" "user > profile" page logged in as "admin"
     When I click on "Preferences" "link" in the "region-main" "region"
+    Then I should see "Preferred language"
+    And I should not see "Dixeo preferences"
+
+  Scenario: With the consent switch off, a student on a single-language site has no Dixeo preferences link
+    Given the Dixeo consent switch is off
+    And I log in as "student1"
+    When I follow "Preferences" in the user menu
     Then I should see "Preferred language"
     And I should not see "Dixeo preferences"

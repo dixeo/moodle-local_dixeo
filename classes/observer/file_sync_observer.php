@@ -65,8 +65,9 @@ class file_sync_observer {
      * Keep the operational file sync flag aligned with the stored course setting.
      *
      * Does not write the setting again. Off does not delete remote files. A restored On starts
-     * sync only when Dixeo runs in the course and the restoring user has accepted the current
-     * terms; otherwise the stored value waits for a later change.
+     * sync only when Dixeo runs in the course and the restoring user may manage file sync
+     * (local/dixeo:syncfiles) and has accepted the current terms; otherwise the stored value
+     * waits for a later change by an authorised user.
      *
      * @param setting_updated $event The event.
      * @return void
@@ -87,12 +88,14 @@ class file_sync_observer {
 
         $config = service_factory::get_settings_config();
         $value = $config->get('local_dixeo', 'filesync_enabled', $event->get_context())->get_value();
-        // A restored On starts sync only where Dixeo runs and the restoring user has accepted the terms.
+        // A restored On starts sync only where Dixeo runs and the restoring user may manage file sync
+        // and has accepted the terms.
         if (
             !empty($event->other['restored'])
             && $value === '1'
             && (
                 !$config->enabled_for($event->get_context())
+                || !has_capability('local/dixeo:syncfiles', $event->get_context(), (int) $event->userid)
                 || !(new consent_service())->terms_current((int) $event->userid)
             )
         ) {

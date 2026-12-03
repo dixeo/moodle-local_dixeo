@@ -33,6 +33,7 @@ final class consent_manage_test extends \advanced_testcase {
      */
     public function test_review_and_withdraw(): void {
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         $user = $this->getDataGenerator()->create_user();
         $course = $this->getDataGenerator()->create_course();
         $this->setUser($user);
@@ -76,5 +77,21 @@ final class consent_manage_test extends \advanced_testcase {
         $this->assertTrue($withdrawn['reload']);
         $this->assertFalse($service->terms_current((int) $user->id));
         $this->assertStringNotContainsString(get_string('consent_withdraw_terms', 'local_dixeo'), $withdrawn['html']);
+    }
+
+    /**
+     * With the consent switch off, the review is not offered.
+     */
+    public function test_review_not_offered_when_the_switch_is_off(): void {
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+
+        $read = get_consent_manage::execute();
+
+        $this->assertFalse($read['show']);
+        $this->assertSame('', $read['termsstatus']);
+        $this->assertSame('', $read['html']);
     }
 }

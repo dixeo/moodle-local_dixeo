@@ -42,6 +42,7 @@ final class tutor_usage_retention_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         service_factory::reset();
         tutor_usage_recorder::allow_without_consent_for_fixtures(true);
     }

@@ -27,6 +27,9 @@ namespace local_dixeo\service;
  *
  * Accepting records tutor usage analytics. Withdrawing deletes analytics already stored.
  *
+ * When the consent switch ({@see consent_switch}) is off, no page locks, every real, non-guest
+ * user counts as accepted, no decision is recorded and the manage row is not offered.
+ *
  * @package    local_dixeo
  * @copyright  2026 Edunao SAS (contact@edunao.com)
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -61,17 +64,29 @@ class consent_service {
     private ?consent_notice $notice = null;
 
     /**
+     * Whether the consent mechanism is active.
+     *
+     * @return bool
+     */
+    public static function enabled(): bool {
+        return \core\di::get(consent_switch::class)->enabled();
+    }
+
+    /**
      * Whether the course page must lock until the current terms are accepted.
      *
      * Guests are skipped: consent has to be stored against a real account.
      * Dixeo off for the course skips the lock. Acceptance is per user and per
-     * document, not per course.
+     * document, not per course. When the consent switch is off, no page locks.
      *
      * @param int $userid User id.
      * @param \context $context Page context.
      * @return bool
      */
     public function gate_required(int $userid, \context $context): bool {
+        if (!self::enabled()) {
+            return false;
+        }
         if ($userid < 1 || isguestuser($userid)) {
             return false;
         }
@@ -115,12 +130,16 @@ class consent_service {
      * Guests and ids below 1 never need to. Dixeo off ({@see \local_dixeo\settings\config::enabled_for_course()})
      * never needs to. Courses at or below SITEID, and missing courses, resolve to the site
      * ({@see \local_dixeo\settings\config::context_for_course()}).
+     * When the consent switch is off, nobody needs to.
      *
      * @param int $userid User id.
      * @param int $courseid Course id, or SITEID (or 0) for site-level Dixeo work.
      * @return bool
      */
     public function gate_required_for_course(int $userid, int $courseid): bool {
+        if (!self::enabled()) {
+            return false;
+        }
         if ($userid < 1 || isguestuser($userid)) {
             return false;
         }
@@ -158,6 +177,7 @@ class consent_service {
      *
      * Requires a real, non-guest user, an existing course above SITEID with Dixeo enabled, and
      * acceptance of the current Terms of Use. No acceptance can be stored for a guest.
+     * When the consent switch is off, acceptance is not required; the other rules still apply.
      *
      * @param int $userid User the data is about.
      * @param int $courseid Course.
@@ -174,11 +194,13 @@ class consent_service {
         if (!(new \local_dixeo\settings\config())->enabled_for($context)) {
             return false;
         }
-        return $this->terms_current($userid);
+        return !self::enabled() || $this->terms_current($userid);
     }
 
     /**
      * Whether My preferences should offer the terms and privacy row.
+     *
+     * Never while the consent switch is off.
      *
      * @param int $userid User id.
      * @return bool
@@ -186,6 +208,9 @@ class consent_service {
     public function show_manage_link(int $userid): bool {
         global $DB;
 
+        if (!self::enabled()) {
+            return false;
+        }
         if ($userid < 1 || isguestuser($userid)) {
             return false;
         }
@@ -202,10 +227,16 @@ class consent_service {
      * queue loops run this check once per module, row or image. Recording a decision in this
      * process clears it at once. A decision recorded by another process is seen within 30 seconds.
      *
+     * When the consent switch is off, every real, non-guest user counts as accepted, with no
+     * consent table read.
+     *
      * @param int $userid User id.
      * @return bool
      */
     public function terms_current(int $userid): bool {
+        if (!self::enabled()) {
+            return $userid > 0 && !isguestuser($userid) && \core_user::is_real_user($userid);
+        }
         $cache = self::terms_cache();
         $key = $userid . '_' . current_language();
         $now = \core\di::get(\core\clock::class)->time();
@@ -230,7 +261,8 @@ class consent_service {
     /**
      * Whether tutor usage analytics may be recorded for this user.
      *
-     * Acceptance is a single decision, so this matches the current terms.
+     * Acceptance is a single decision, so this matches the current terms, including when the
+     * consent switch is off.
      *
      * @param int $userid User id.
      * @return bool
@@ -242,10 +274,15 @@ class consent_service {
     /**
      * Record acceptance of the current notice.
      *
+     * Records nothing while the consent switch is off.
+     *
      * @param int $userid User id.
      * @throws \moodle_exception error:consent_loggedinas while an administrator is logged in as the user.
      */
     public function accept(int $userid): void {
+        if (!self::enabled()) {
+            return;
+        }
         $this->require_own_session();
         if ($this->terms_current($userid)) {
             return;
@@ -257,6 +294,7 @@ class consent_service {
      * Grant or withdraw the current acceptance.
      *
      * Withdrawing deletes tutor usage analytics stored for this user.
+     * Records and deletes nothing while the consent switch is off.
      *
      * @param int $userid User id.
      * @param bool $granted True to accept, false to withdraw.
@@ -274,12 +312,15 @@ class consent_service {
      * Withdraw Terms of Use acceptance.
      *
      * The next Dixeo course asks again. Tutor usage analytics already stored
-     * for this user are deleted.
+     * for this user are deleted. Records and deletes nothing while the consent switch is off.
      *
      * @param int $userid User id.
      * @throws \moodle_exception error:consent_loggedinas while an administrator is logged in as the user.
      */
     public function withdraw_terms(int $userid): void {
+        if (!self::enabled()) {
+            return;
+        }
         $this->require_own_session();
         if ($this->terms_current($userid)) {
             $latest = $this->latest($userid);

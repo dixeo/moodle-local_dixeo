@@ -26,6 +26,20 @@ use local_dixeo\service\consent_service;
  */
 class local_dixeo_generator extends component_generator_base {
     /**
+     * Set the Terms of Use consent switch for the current test.
+     *
+     * The override lasts for the current test only: the dependency injection container is
+     * reset between tests. Call it before {@see self::create_terms_acceptance()}, which
+     * records nothing while the switch is off.
+     *
+     * @param bool $enabled True to run the consent mechanism, false to turn it off.
+     * @return void
+     */
+    public function set_consent_enabled(bool $enabled): void {
+        \core\di::set(\local_dixeo\service\consent_switch::class, new \local_dixeo\service\consent_switch($enabled));
+    }
+
+    /**
      * Record that a user accepted the current Dixeo Terms of Use.
      *
      * @param array $record Must contain userid.

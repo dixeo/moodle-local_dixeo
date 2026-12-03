@@ -70,6 +70,23 @@ While API credentials are set, the hourly credit usage sync reads the site's cre
 transactions from Dixeo, even when the Dixeo switch is off. It sends no course or user
 content. Clearing the API key, not the Dixeo switch, stops all traffic to Dixeo.
 
+## Consent switch
+
+The Dixeo Terms of Use consent mechanism is controlled in code by `ENABLED` in
+`classes/service/consent_switch.php`. It ships off. While it is off:
+
+- no terms dialog locks course or site pages, and Dixeo features do not ask for acceptance;
+- every real, non-guest user is treated as having accepted, so tutor usage analytics are recorded;
+- no decision is recorded or withdrawn, and the consent page and web services refuse;
+- My preferences offers no terms and privacy row.
+
+To switch it back on, set `ENABLED` to `true` and purge caches. No data migration is needed:
+stored decisions stay valid while `consent_service::VERSION` is unchanged.
+
+Tests set the state they cover explicitly: `set_consent_enabled(true)` (or `false`) on the
+`local_dixeo` data generator. Behat scenarios that depend on it start with
+`Given the Dixeo consent switch is on` (or `off`) and are skipped in the other state.
+
 ## Data retention
 
 Tutor usage analytics are kept with no time limit. They are deleted when the course or the user is deleted, when the user withdraws consent, and on privacy requests.

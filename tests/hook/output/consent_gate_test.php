@@ -30,6 +30,14 @@ use local_dixeo\service\consent_service;
  */
 final class consent_gate_test extends \advanced_testcase {
     /**
+     * Run the consent mechanism, whatever state the code ships with.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
+    }
+
+    /**
      * A Dixeo course locks the page with an unticked terms box and a disabled Continue button.
      */
     public function test_gate_renders_until_terms_are_accepted(): void {
@@ -162,6 +170,31 @@ final class consent_gate_test extends \advanced_testcase {
         $this->assertStringContainsString(get_string('consent_exit', 'local_dixeo'), $html);
         $this->assertStringNotContainsString('local-dixeo-consent-form', $html);
         $this->assertStringNotContainsString('name="sesskey"', $html);
+    }
+
+    /**
+     * With the consent switch off, neither a course page nor an opted-in site page locks.
+     */
+    public function test_no_lock_when_the_switch_is_off(): void {
+        global $DB, $PAGE;
+
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $user = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+
+        $this->open_course($user, $course);
+        $this->assertFalse($DB->record_exists(consent_service::TABLE, ['userid' => $user->id]));
+        $headers = new before_http_headers($PAGE->get_renderer('core'));
+        consent_gate::lock_body($headers);
+        $this->assertStringNotContainsString('local-dixeo-consent-locked', $PAGE->bodyclasses);
+        $this->assertSame('', $this->render_lock());
+
+        $this->open_site_page($user);
+        consent_gate::apply_to_site_page();
+        $headers = new before_http_headers($PAGE->get_renderer('core'));
+        consent_gate::lock_body($headers);
+        $this->assertStringNotContainsString('local-dixeo-consent-locked', $PAGE->bodyclasses);
+        $this->assertSame('', $this->render_lock());
     }
 
     /**

@@ -726,4 +726,36 @@ final class privacy_provider_test extends \core_privacy\tests\provider_testcase 
         provider::delete_data_for_users(new approved_userlist($coursecontext, 'local_dixeo', [(int) $other->id]));
         $this->assertFalse($DB->record_exists(tutor_usage_rollup_repository::TABLE_DAILY, ['userid' => $other->id]));
     }
+
+    /**
+     * Decisions recorded while the consent switch was on are exported and deleted after it is turned off.
+     */
+    public function test_consent_rows_are_exported_and_deleted_with_the_switch_off(): void {
+        global $DB;
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_dixeo');
+        $generator->set_consent_enabled(true);
+        $user = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $generator->create_terms_acceptance(['userid' => $user->id]);
+        $generator->create_terms_acceptance(['userid' => $other->id]);
+        $this->assertTrue($DB->record_exists(provider::TABLE_CONSENT, ['userid' => $user->id]));
+
+        $generator->set_consent_enabled(false);
+        $systemcontext = \context_system::instance();
+        $contextids = array_map('intval', provider::get_contexts_for_userid((int) $user->id)->get_contextids());
+        $this->assertContains((int) $systemcontext->id, $contextids);
+
+        writer::reset();
+        $approved = new approved_contextlist($user, 'local_dixeo', [$systemcontext->id]);
+        provider::export_user_data($approved);
+        $exported = writer::with_context($systemcontext)->get_data([get_string('privacy:path:consent', 'local_dixeo')]);
+        $this->assertCount(1, $exported->records);
+        $this->assertSame('granted', $exported->records[0]->action);
+
+        provider::delete_data_for_user($approved);
+        $this->assertFalse($DB->record_exists(provider::TABLE_CONSENT, ['userid' => $user->id]));
+        $this->assertTrue($DB->record_exists(provider::TABLE_CONSENT, ['userid' => $other->id]));
+    }
 }
