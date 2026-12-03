@@ -134,15 +134,21 @@ final class settings_backup_test extends \advanced_testcase {
     }
 
     /**
-     * A restorer without local/dixeo:syncfiles in the target course does not start sync; the value waits.
+     * A restorer without local/dixeo:syncfiles in the target course restores no file sync value and starts no sync.
      */
-    public function test_a_restored_file_sync_on_does_not_start_sync_without_syncfiles(): void {
+    public function test_a_restored_file_sync_on_is_not_stored_without_syncfiles(): void {
         global $DB;
 
         $this->resetAfterTest();
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
         $this->setAdminUser();
         $course = $this->course_with_file_sync_on();
+        service_factory::get_settings_config()->set(
+            'local_dixeo',
+            'filesync_pill',
+            \context_course::instance($course->id),
+            'footer'
+        );
 
         $managerroleid = (int) $DB->get_field('role', 'id', ['shortname' => 'manager'], MUST_EXIST);
         $restorer = $this->getDataGenerator()->create_user();
@@ -158,7 +164,9 @@ final class settings_backup_test extends \advanced_testcase {
         $this->assertTrue(has_capability('moodle/course:update', $newcontext));
         $this->assertFalse(has_capability('local/dixeo:syncfiles', $newcontext));
         $this->assertTrue(service_factory::get_settings_config()->enabled_for($newcontext));
-        $this->assertSame('1', $this->stored($newcontext->id, 'local_dixeo', 'filesync_enabled'));
+        $this->assertSame('footer', $this->stored($newcontext->id, 'local_dixeo', 'filesync_pill'));
+        // The new course keeps the value it was created with (the Dixeo default, Off), not the backup's On.
+        $this->assertSame('0', $this->stored($newcontext->id, 'local_dixeo', 'filesync_enabled'));
         $this->assertFalse((new file_sync_service())->is_enabled($newcourseid));
     }
 

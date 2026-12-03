@@ -64,10 +64,11 @@ class file_sync_observer {
     /**
      * Keep the operational file sync flag aligned with the stored course setting.
      *
-     * Does not write the setting again. Off does not delete remote files. A restored On starts
-     * sync only when Dixeo runs in the course and the restoring user may manage file sync
-     * (local/dixeo:syncfiles) and has accepted the current terms; otherwise the stored value
-     * waits for a later change by an authorised user.
+     * Does not write the setting again. Off does not delete remote files. A restored value
+     * reaches this observer only when the restorer holds local/dixeo:syncfiles, or when the
+     * write is a system restore. A restored On still starts sync only when Dixeo runs in the
+     * course and the restoring user may manage file sync and has accepted the current terms;
+     * otherwise the stored value waits for a later change by an authorised user.
      *
      * @param setting_updated $event The event.
      * @return void

@@ -580,6 +580,133 @@ final class config_test extends \advanced_testcase {
     }
 
     /**
+     * A restorer without the edit capability of a guarded setting restores nothing.
+     */
+    public function test_restore_value_refuses_a_guarded_value_for_a_restorer_without_its_capability(): void {
+        global $DB;
+
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->teacher_without_syncfiles($course);
+        $DB->delete_records('local_dixeo_setting', $this->filesync_conditions($context));
+
+        $sink = $this->redirectEvents();
+        $restored = (new config())->restore_value('local_dixeo', 'filesync_enabled', $context, '1', (int) $teacher->id);
+        $events = array_filter(
+            $sink->get_events(),
+            static fn($event): bool => $event instanceof \local_dixeo\event\setting_updated
+        );
+        $sink->close();
+
+        $this->assertFalse($restored);
+        $this->assertFalse($DB->get_field('local_dixeo_setting', 'value', $this->filesync_conditions($context)));
+        $this->assertCount(0, $events);
+    }
+
+    /**
+     * A restorer with the edit capability of a guarded setting restores it as a restored write.
+     */
+    public function test_restore_value_stores_a_guarded_value_for_a_restorer_with_its_capability(): void {
+        global $DB;
+
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $this->assertTrue(has_capability('local/dixeo:syncfiles', $context, $teacher));
+        $DB->delete_records('local_dixeo_setting', $this->filesync_conditions($context));
+
+        $sink = $this->redirectEvents();
+        $restored = (new config())->restore_value('local_dixeo', 'filesync_enabled', $context, '1', (int) $teacher->id);
+        $events = array_values(array_filter(
+            $sink->get_events(),
+            static fn($event): bool => $event instanceof \local_dixeo\event\setting_updated
+        ));
+        $sink->close();
+
+        $this->assertTrue($restored);
+        $this->assertSame('1', $DB->get_field('local_dixeo_setting', 'value', $this->filesync_conditions($context)));
+        $this->assertCount(1, $events);
+        $this->assertTrue($events[0]->other['restored']);
+    }
+
+    /**
+     * A restore with no restoring user is a system write.
+     */
+    public function test_restore_value_without_a_user_writes_a_guarded_value(): void {
+        global $DB;
+
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->teacher_without_syncfiles($course);
+        $this->setUser($teacher);
+        $DB->delete_records('local_dixeo_setting', $this->filesync_conditions($context));
+
+        $this->assertTrue((new config())->restore_value('local_dixeo', 'filesync_enabled', $context, '1'));
+
+        $this->assertSame('1', $DB->get_field('local_dixeo_setting', 'value', $this->filesync_conditions($context)));
+    }
+
+    /**
+     * A setting with no edit capability is restored for any restorer.
+     */
+    public function test_restore_value_stores_an_unguarded_value_for_any_restorer(): void {
+        global $DB;
+
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->teacher_without_syncfiles($course);
+
+        $this->assertTrue(
+            (new config())->restore_value('local_dixeo', 'filesync_pill', $context, 'footer', (int) $teacher->id)
+        );
+
+        $this->assertSame('footer', $DB->get_field('local_dixeo_setting', 'value', [
+            'contextid' => $context->id,
+            'component' => 'local_dixeo',
+            'name' => 'filesync_pill',
+        ]));
+    }
+
+    /**
+     * The edit capability of a guarded setting does not apply to its Dixeo-level value.
+     */
+    public function test_restore_value_stores_a_dixeo_level_value_of_a_guarded_setting(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $teacher = $this->teacher_without_syncfiles($course);
+        $this->assertFalse(has_capability('local/dixeo:syncfiles', \context_system::instance(), $teacher));
+        $this->prime_catalogue_with([[
+            'key' => 'test_guarded_switch',
+            'shortname' => 'test_guarded_switch',
+            'component' => 'local_dixeo',
+            'type' => 'bool',
+            'default' => '1',
+            'levels' => ['dixeo', 'course'],
+            'feature' => 'dixeo',
+            'plugingroup' => 'dixeo_core',
+            'help' => 'enabled_help',
+            'sensitive' => false,
+            'editcapability' => 'local/dixeo:syncfiles',
+        ]]);
+
+        $sink = $this->redirectEvents();
+        $restored = (new config())->restore_value(
+            'local_dixeo',
+            'test_guarded_switch',
+            \context_system::instance(),
+            '0',
+            (int) $teacher->id
+        );
+        $events = array_filter(
+            $sink->get_events(),
+            static fn($event): bool => $event instanceof \local_dixeo\event\setting_updated
+        );
+        $sink->close();
+
+        $this->assertTrue($restored);
+        $this->assertCount(1, $events);
+    }
+
+    /**
      * A select stores a course override and rejects a value that is not an option.
      */
     public function test_select_stores_an_option_and_rejects_any_other_value(): void {

@@ -224,24 +224,42 @@ final class config {
     /**
      * Store a course or activity value read from a backup.
      *
-     * The write skips the capability check, like other system writes, and its setting_updated
-     * event carries other['restored'] = true so observers can tell it from a choice made by
-     * the restoring user.
+     * A backup is user-editable input, so a value guarded by an edit capability below the Dixeo
+     * level is restored only for a restorer who holds that capability in the target context;
+     * otherwise nothing is written and the item keeps its existing or inherited value. With no
+     * restoring user (0) the value is written as a system write. The write itself skips the
+     * level capability check, and its setting_updated event carries other['restored'] = true so
+     * observers can tell it from a choice made by the restoring user.
      *
      * @param string $component Frankenstyle component.
      * @param string $name Catalogue key.
      * @param \context $context Course or module context of the restored item.
      * @param string $value Value from the backup.
+     * @param int $userid User running the restore, or 0 for a system restore.
+     * @return bool True when the value was handed to the store, false when the restorer may not set it.
      * @throws \coding_exception When the catalogue refuses the setting, context or value.
      * @throws \moodle_exception When a number is out of range.
      */
-    public function restore_value(string $component, string $name, \context $context, string $value): void {
+    public function restore_value(string $component, string $name, \context $context, string $value, int $userid = 0): bool {
+        $definition = $this->definition($component, $name);
+        $level = $this->level_for($definition, $context);
+        $capability = $definition->get_edit_capability();
+        if (
+            $userid > 0
+            && $level !== resolver::LAYER_DIXEO
+            && $capability !== null
+            && !has_capability($capability, $context, $userid)
+        ) {
+            return false;
+        }
+
         $this->restoring = true;
         try {
             $this->set($component, $name, $context, $value, false);
         } finally {
             $this->restoring = false;
         }
+        return true;
     }
 
     /**

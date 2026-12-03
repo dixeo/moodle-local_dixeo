@@ -98,6 +98,9 @@ class restore_local_dixeo_plugin extends restore_local_plugin {
     /**
      * Store a backed-up value when the catalogue declares its setting at this level.
      *
+     * The restore's user is passed explicitly, so a value guarded by an edit capability is kept
+     * only when that user could have set it.
+     *
      * @param stdClass $data Backed-up row with component, name and value.
      * @param string $level Catalogue level of the restored context.
      */
@@ -115,7 +118,13 @@ class restore_local_dixeo_plugin extends restore_local_plugin {
 
         $context = context::instance_by_id((int) $this->task->get_contextid());
         try {
-            service_factory::get_settings_config()->restore_value($component, $name, $context, (string) ($data->value ?? ''));
+            service_factory::get_settings_config()->restore_value(
+                $component,
+                $name,
+                $context,
+                (string) ($data->value ?? ''),
+                (int) $this->task->get_userid()
+            );
         } catch (\coding_exception | \moodle_exception $e) {
             // A value this site's catalogue refuses is not restored.
             return;
