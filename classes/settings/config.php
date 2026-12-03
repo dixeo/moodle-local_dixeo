@@ -156,7 +156,7 @@ final class config {
         $definition = $this->definition($component, $name);
         $level = $this->level_for($definition, $context);
         if ($checkcapability) {
-            $this->require_edit($level, $context);
+            $this->require_definition_edit($definition, $level, $context);
             if ($definition->is_readonly_at($level)) {
                 throw new \coding_exception("Dixeo setting \"{$definition->get_key()}\" is read-only at this level.");
             }
@@ -305,7 +305,8 @@ final class config {
      * context requires moodle/course:update. Each row is the effective value plus
      * every layer in that setting's chain. A layer's stored value is null when that
      * layer has no own row. Customised is true only for an own stored row. A
-     * sensitive setting is omitted unless the user has moodle/site:config.
+     * sensitive setting is omitted unless the user has moodle/site:config. A row
+     * whose setting declares an edit capability is read-only for a user without it.
      * {@see self::get()} is unchanged and does not require a capability.
      *
      * @param \context $context System context or a course context.
@@ -768,6 +769,9 @@ final class config {
         $row['parentofflocks'] = $definition->locks_course_when_parent_off();
         $row['requires'] = $definition->get_requires() ?? '';
         $row['sub'] = $definition->get_sub();
+        if (!$this->can_edit_definition($definition, $level, $context)) {
+            $row['readonly'] = true;
+        }
         if ($level !== resolver::LAYER_COURSE || !$this->course_locked_off($definition)) {
             return $row;
         }
@@ -938,6 +942,39 @@ final class config {
             return;
         }
         require_capability('moodle/course:update', $context);
+    }
+
+    /**
+     * Require the level capability and any extra capability the setting declares for writes below the Dixeo level.
+     *
+     * @param definition $definition Catalogue entry.
+     * @param string $level Dixeo or course.
+     * @param \context $context Context being edited.
+     */
+    private function require_definition_edit(definition $definition, string $level, \context $context): void {
+        $this->require_edit($level, $context);
+        $capability = $definition->get_edit_capability();
+        if ($level !== resolver::LAYER_DIXEO && $capability !== null) {
+            require_capability($capability, $context);
+        }
+    }
+
+    /**
+     * True when the current user holds the extra capability this setting declares for writes below the Dixeo level.
+     *
+     * The level capability is checked separately, before any row is built.
+     *
+     * @param definition $definition Catalogue entry.
+     * @param string $level Dixeo or course.
+     * @param \context $context Context being edited.
+     * @return bool
+     */
+    private function can_edit_definition(definition $definition, string $level, \context $context): bool {
+        $capability = $definition->get_edit_capability();
+        if ($level === resolver::LAYER_DIXEO || $capability === null) {
+            return true;
+        }
+        return has_capability($capability, $context);
     }
 
     /**

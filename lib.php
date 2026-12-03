@@ -207,6 +207,7 @@ function local_dixeo_dixeo_settings(): array {
             'sensitive' => false,
             'retain' => true,
             'retainparent' => 'filesync_enabled_default',
+            'editcapability' => 'local/dixeo:syncfiles',
         ],
         [
             'key' => 'filesync_pill',

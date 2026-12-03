@@ -30,8 +30,11 @@ defined('MOODLE_INTERNAL') || die();
 global $CFG;
 require_once($CFG->dirroot . '/local/dixeo/tests/settings/catalogue_fixture_trait.php');
 
+use local_dixeo\external\get_settings;
 use local_dixeo\external\save_settings;
 use local_dixeo\external\service_factory;
+use local_dixeo\repository\course_ai_repository;
+use local_dixeo\service\file_sync_service;
 use local_dixeo\settings\catalogue_fixture_trait;
 use local_dixeo\settings\config;
 
@@ -153,6 +156,61 @@ final class save_settings_test extends \advanced_testcase {
     }
 
     /**
+     * A course editor without local/dixeo:syncfiles cannot turn course file sync on through the settings modal.
+     */
+    public function test_teacher_without_syncfiles_cannot_turn_file_sync_on(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->teacher_without_syncfiles($course);
+        $conditions = ['contextid' => $context->id, 'component' => 'local_dixeo', 'name' => 'filesync_enabled'];
+        $storedbefore = $DB->get_field(config::TABLE, 'value', $conditions);
+        $syncrowbefore = (new course_ai_repository())->get_by_courseid($course->id);
+        $this->setUser($teacher);
+
+        try {
+            save_settings::execute($context->id, [[
+                'component' => 'local_dixeo',
+                'name' => 'filesync_enabled',
+                'value' => '1',
+            ]]);
+            $this->fail('Turning file sync on was not refused.');
+        } catch (\required_capability_exception $e) {
+            $this->assertSame(get_capability_string('local/dixeo:syncfiles'), $e->a);
+        }
+
+        $this->assertFalse((new file_sync_service())->is_enabled($course->id));
+        $this->assertSame($storedbefore, $DB->get_field(config::TABLE, 'value', $conditions));
+        $this->assertEquals($syncrowbefore, (new course_ai_repository())->get_by_courseid($course->id));
+        $rows = array_column(get_settings::execute($context->id)['settings'], null, 'name');
+        $this->assertTrue($rows['filesync_enabled']['readonly']);
+    }
+
+    /**
+     * A course editor with local/dixeo:syncfiles turns course file sync on through the settings modal.
+     */
+    public function test_teacher_with_syncfiles_turns_file_sync_on(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $this->setUser($teacher);
+        $this->assertFalse((new file_sync_service())->is_enabled($course->id));
+
+        save_settings::execute($context->id, [[
+            'component' => 'local_dixeo',
+            'name' => 'filesync_enabled',
+            'value' => '1',
+        ]]);
+
+        $this->assertTrue((new file_sync_service())->is_enabled($course->id));
+        $rows = array_column(get_settings::execute($context->id)['settings'], null, 'name');
+        $this->assertFalse($rows['filesync_enabled']['readonly']);
+    }
+
+    /**
      * An unknown key is rejected before anything is stored.
      */
     public function test_unknown_key_is_rejected(): void {
@@ -166,5 +224,24 @@ final class save_settings_test extends \advanced_testcase {
             'name' => 'not_a_setting',
             'value' => 'x',
         ]]);
+    }
+
+    /**
+     * Enrol an editing teacher whose role is prohibited from syncing course files in this course.
+     *
+     * @param \stdClass $course Course.
+     * @return \stdClass
+     */
+    private function teacher_without_syncfiles(\stdClass $course): \stdClass {
+        global $DB;
+
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $context = \context_course::instance($course->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        assign_capability('local/dixeo:syncfiles', CAP_PROHIBIT, $roleid, $context->id, true);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->assertTrue(has_capability('moodle/course:update', $context, $teacher));
+        $this->assertFalse(has_capability('local/dixeo:syncfiles', $context, $teacher));
+        return $teacher;
     }
 }

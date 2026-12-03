@@ -506,6 +506,80 @@ final class config_test extends \advanced_testcase {
     }
 
     /**
+     * A course editor without local/dixeo:syncfiles can neither turn course file sync on nor off.
+     */
+    public function test_filesync_enabled_write_requires_syncfiles(): void {
+        global $DB;
+
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->teacher_without_syncfiles($course);
+        $conditions = $this->filesync_conditions($context);
+        $before = $DB->get_field('local_dixeo_setting', 'value', $conditions);
+        $this->assertNotSame('1', $before);
+
+        $this->setUser($teacher);
+        $this->assert_set_refused_for_syncfiles($context, '1');
+        $this->assertSame($before, $DB->get_field('local_dixeo_setting', 'value', $conditions));
+
+        $this->setAdminUser();
+        (new config())->set('local_dixeo', 'filesync_enabled', $context, '1');
+        $this->setUser($teacher);
+        $this->assert_set_refused_for_syncfiles($context, '0');
+        $this->assertSame('1', $DB->get_field('local_dixeo_setting', 'value', $conditions));
+    }
+
+    /**
+     * Course file sync is read-only for a course editor without local/dixeo:syncfiles; other rows stay editable.
+     */
+    public function test_filesync_enabled_row_is_read_only_without_syncfiles(): void {
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->teacher_without_syncfiles($course);
+        $this->setUser($teacher);
+
+        $rows = (new config())->get_layers($context);
+
+        $this->assertTrue($this->layer_named($rows, 'filesync_enabled')['readonly']);
+        $this->assertFalse($this->layer_named($rows, 'filesync_pill')['readonly']);
+    }
+
+    /**
+     * A course editor with local/dixeo:syncfiles edits course file sync.
+     */
+    public function test_filesync_enabled_is_editable_with_syncfiles(): void {
+        global $DB;
+
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $this->setUser($teacher);
+        $this->assertTrue(has_capability('local/dixeo:syncfiles', $context));
+        $config = new config();
+
+        $config->set('local_dixeo', 'filesync_enabled', $context, '1');
+
+        $this->assertSame('1', $DB->get_field('local_dixeo_setting', 'value', $this->filesync_conditions($context)));
+        $this->assertFalse($this->layer_named($config->get_layers($context), 'filesync_enabled')['readonly']);
+    }
+
+    /**
+     * A trusted write with the capability check turned off does not require the edit capability.
+     */
+    public function test_trusted_filesync_enabled_write_skips_the_edit_capability(): void {
+        global $DB;
+
+        $course = $this->getDataGenerator()->create_course();
+        $context = \context_course::instance($course->id);
+        $teacher = $this->teacher_without_syncfiles($course);
+        $this->setUser($teacher);
+
+        (new config())->set('local_dixeo', 'filesync_enabled', $context, '1', false);
+
+        $this->assertSame('1', $DB->get_field('local_dixeo_setting', 'value', $this->filesync_conditions($context)));
+    }
+
+    /**
      * A select stores a course override and rejects a value that is not an option.
      */
     public function test_select_stores_an_option_and_rejects_any_other_value(): void {
@@ -727,6 +801,40 @@ final class config_test extends \advanced_testcase {
             'component' => 'local_dixeo',
             'name' => 'test_course_text',
         ];
+    }
+
+    /**
+     * Enrol an editing teacher whose role is prohibited from syncing course files in this course.
+     *
+     * @param \stdClass $course Course.
+     * @return \stdClass
+     */
+    private function teacher_without_syncfiles(\stdClass $course): \stdClass {
+        global $DB;
+
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $context = \context_course::instance($course->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'editingteacher'], MUST_EXIST);
+        assign_capability('local/dixeo:syncfiles', CAP_PROHIBIT, $roleid, $context->id, true);
+        accesslib_clear_all_caches_for_unit_testing();
+        $this->assertTrue(has_capability('moodle/course:update', $context, $teacher));
+        $this->assertFalse(has_capability('local/dixeo:syncfiles', $context, $teacher));
+        return $teacher;
+    }
+
+    /**
+     * Assert that the current user's course file sync write is refused for the missing sync capability.
+     *
+     * @param \context_course $context Course context.
+     * @param string $value Value to write.
+     */
+    private function assert_set_refused_for_syncfiles(\context_course $context, string $value): void {
+        try {
+            (new config())->set('local_dixeo', 'filesync_enabled', $context, $value);
+            $this->fail('The file sync write was not refused.');
+        } catch (\required_capability_exception $e) {
+            $this->assertSame(get_capability_string('local/dixeo:syncfiles'), $e->a);
+        }
     }
 
     /**

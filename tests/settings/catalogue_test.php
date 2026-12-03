@@ -437,6 +437,80 @@ final class catalogue_test extends \advanced_testcase {
     }
 
     /**
+     * An edit capability is parsed from the catalogue row and returned by its getter.
+     */
+    public function test_editcapability_is_parsed(): void {
+        $row = ['editcapability' => 'local/dixeo:syncfiles'] + $this->bool_row(['dixeo', 'course']);
+
+        $definition = definition::from_array($row);
+
+        $this->assertSame('local/dixeo:syncfiles', $definition->get_edit_capability());
+    }
+
+    /**
+     * A row without an edit capability needs only the level capability.
+     */
+    public function test_editcapability_is_null_when_omitted(): void {
+        $definition = definition::from_array($this->bool_row(['dixeo', 'course']));
+
+        $this->assertNull($definition->get_edit_capability());
+    }
+
+    /**
+     * An edit capability that is not a capability name is rejected.
+     *
+     * @dataProvider malformed_editcapability_provider
+     * @param mixed $capability Raw catalogue value.
+     */
+    public function test_malformed_editcapability_is_rejected(mixed $capability): void {
+        $row = ['editcapability' => $capability] + $this->bool_row(['dixeo', 'course']);
+
+        $this->expectException(\coding_exception::class);
+        $this->expectExceptionMessage('must declare editcapability as a capability name');
+        definition::from_array($row);
+    }
+
+    /**
+     * Edit capability values that are not capability names.
+     *
+     * @return array
+     */
+    public static function malformed_editcapability_provider(): array {
+        return [
+            'empty' => [''],
+            'no component' => ['syncfiles'],
+            'no capability' => ['local/dixeo'],
+            'uppercase' => ['local/dixeo:SyncFiles'],
+            'trailing text' => ['local/dixeo:syncfiles x'],
+            'not a string' => [true],
+        ];
+    }
+
+    /**
+     * A setting that exists only at the Dixeo level cannot declare an edit capability.
+     */
+    public function test_editcapability_on_a_dixeo_only_setting_is_rejected(): void {
+        $row = ['editcapability' => 'local/dixeo:syncfiles'] + $this->bool_row(['dixeo']);
+
+        $this->expectException(\coding_exception::class);
+        $this->expectExceptionMessage('can declare editcapability only with a course or activity level');
+        definition::from_array($row);
+    }
+
+    /**
+     * Course file sync is edited only by users who may sync course files.
+     */
+    public function test_filesync_enabled_declares_syncfiles_as_edit_capability(): void {
+        $settings = catalogue::load();
+
+        $capability = $settings['filesync_enabled']->get_edit_capability();
+
+        $this->assertSame('local/dixeo:syncfiles', $capability);
+        $this->assertNotEmpty(get_capability_info($capability));
+        $this->assertNull($settings['filesync_pill']->get_edit_capability());
+    }
+
+    /**
      * Catalogue row for a bool at the given levels.
      *
      * @param string[] $levels Levels.
