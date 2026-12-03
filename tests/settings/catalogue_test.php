@@ -79,8 +79,6 @@ final class catalogue_test extends \advanced_testcase {
         $this->assertFalse($setting->has_core());
         $this->assertTrue(get_string_manager()->string_exists('enabled', 'local_dixeo'));
         $this->assertTrue(get_string_manager()->string_exists('enabled_help', 'local_dixeo'));
-        $this->assertTrue(get_string_manager()->string_exists('enabled_course', 'local_dixeo'));
-        $this->assertTrue(get_string_manager()->string_exists('enabled_course_help', 'local_dixeo'));
         $this->assertSame([], $setting->get_options());
     }
 
@@ -422,65 +420,40 @@ final class catalogue_test extends \advanced_testcase {
      * The user level is not a catalogue level.
      */
     public function test_user_level_is_rejected(): void {
-        $row = $this->courseform_row('bool', ['user']);
-        unset($row['courseform']);
+        $row = $this->bool_row(['user']);
 
         $this->expectException(\coding_exception::class);
         definition::from_array($row);
     }
 
     /**
-     * A course-level bool may be shown on the course form.
+     * A row that still declares courseform loads like any other row.
      */
-    public function test_courseform_is_accepted_on_a_course_level_bool(): void {
-        $definition = definition::from_array($this->courseform_row('bool', ['dixeo', 'course']));
+    public function test_a_row_declaring_courseform_still_loads(): void {
+        $definition = definition::from_array(['courseform' => true] + $this->bool_row(['dixeo', 'course']));
 
-        $this->assertTrue($definition->shows_on_course_form());
-        $this->assertFalse(definition::from_array(
-            ['courseform' => false] + $this->courseform_row('bool', ['dixeo', 'course'])
-        )->shows_on_course_form());
+        $this->assertSame('sample_bool', $definition->get_key());
+        $this->assertSame(['dixeo', 'course'], $definition->get_levels());
     }
 
     /**
-     * A select cannot be shown on the course form.
-     */
-    public function test_courseform_is_rejected_on_a_select(): void {
-        $row = $this->courseform_row('select', ['dixeo', 'course']);
-        $row['options'] = ['a', 'b'];
-        $row['default'] = 'a';
-
-        $this->expectException(\coding_exception::class);
-        definition::from_array($row);
-    }
-
-    /**
-     * A Dixeo-only bool cannot be shown on the course form.
-     */
-    public function test_courseform_is_rejected_on_a_dixeo_only_bool(): void {
-        $this->expectException(\coding_exception::class);
-        definition::from_array($this->courseform_row('bool', ['dixeo']));
-    }
-
-    /**
-     * Catalogue row that asks to be shown on the course form.
+     * Catalogue row for a bool at the given levels.
      *
-     * @param string $type Control type.
      * @param string[] $levels Levels.
      * @return array
      */
-    private function courseform_row(string $type, array $levels): array {
+    private function bool_row(array $levels): array {
         return [
-            'key' => 'sample_courseform',
-            'shortname' => 'sample_courseform',
+            'key' => 'sample_bool',
+            'shortname' => 'sample_bool',
             'component' => 'local_dixeo',
-            'type' => $type,
+            'type' => 'bool',
             'default' => '0',
             'levels' => $levels,
             'feature' => 'dixeo',
             'plugingroup' => 'dixeo_core',
             'help' => 'enabled_help',
             'sensitive' => false,
-            'courseform' => true,
         ];
     }
 

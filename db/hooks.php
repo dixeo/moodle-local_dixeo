@@ -51,10 +51,6 @@ $callbacks = [
         'callback' => [\local_dixeo\hook\course_edit_form::class, 'definition_after_data'],
     ],
     [
-        'hook' => \core_course\hook\after_form_submission::class,
-        'callback' => [\local_dixeo\hook\course_edit_form::class, 'submission'],
-    ],
-    [
         'hook' => \core\hook\output\before_http_headers::class,
         'callback' => [\local_dixeo\hook\output\consent_gate::class, 'lock_body'],
         'priority' => 900,

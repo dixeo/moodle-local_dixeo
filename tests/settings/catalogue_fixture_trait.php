@@ -35,7 +35,7 @@ trait catalogue_fixture_trait {
      * Fixture catalogue rows, owned by local_dixeo.
      *
      * test_course_text is a course-only textarea. test_course_switch is a bool at the Dixeo and
-     * course levels that the course edit form shows.
+     * course levels.
      *
      * @return array[]
      */
@@ -52,7 +52,6 @@ trait catalogue_fixture_trait {
                 'plugingroup' => 'dixeo_core',
                 'help' => 'enabled_help',
                 'sensitive' => false,
-                'courseform' => true,
             ],
             [
                 'key' => 'test_course_text',
