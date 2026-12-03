@@ -49,4 +49,49 @@ final class capability_test extends \advanced_testcase {
         $this->assertTrue(capability::can_generate((int) $course->id, (int) $teacher->id));
         $this->assertFalse(capability::can_generate((int) $course->id, (int) $student->id));
     }
+
+    /**
+     * Course and user ids below 1 never allow AI editing.
+     */
+    public function test_can_edit_refuses_missing_ids(): void {
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+
+        $this->assertFalse(capability::can_edit(0, (int) get_admin()->id));
+        $this->assertFalse(capability::can_edit((int) $course->id, 0));
+    }
+
+    /**
+     * AI editing follows local/dixeo:contentimageedit for the given user, including a course prohibit.
+     */
+    public function test_can_edit_follows_capability(): void {
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->setAdminUser();
+
+        $this->assertTrue(capability::can_edit((int) $course->id, (int) $teacher->id));
+        $this->assertFalse(capability::can_edit((int) $course->id, (int) $student->id));
+
+        $roleid = (int) $this->get_role_id('editingteacher');
+        $coursecontext = \context_course::instance($course->id);
+        assign_capability('local/dixeo:contentimageedit', CAP_PROHIBIT, $roleid, $coursecontext->id, true);
+
+        $this->assertFalse(capability::can_edit((int) $course->id, (int) $teacher->id));
+        $this->assertTrue(capability::can_generate((int) $course->id, (int) $teacher->id));
+    }
+
+    /**
+     * Role id by shortname.
+     *
+     * @param string $shortname
+     * @return int
+     */
+    private function get_role_id(string $shortname): int {
+        global $DB;
+        return (int) $DB->get_field('role', 'id', ['shortname' => $shortname], MUST_EXIST);
+    }
 }
