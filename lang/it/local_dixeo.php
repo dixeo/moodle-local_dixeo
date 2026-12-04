@@ -289,6 +289,7 @@ $string['error:unexpected'] = 'Si è verificato un errore. Riprova o chiedi all\
 $string['error:validation_failed'] = 'La richiesta non è valida. Controlla i valori e riprova.';
 $string['error_connection'] = 'La connessione al server è stata persa. Controlla la rete e riprova.';
 $string['error_connection_synthesis'] = 'La connessione è stata persa durante la richiesta della sintesi. Potrebbe essere stata avviata comunque: ricarica la pagina prima di richiederla di nuovo.';
+$string['error_unexpected'] = 'Qualcosa è andato storto. Riprova o contatta l\'amministratore.';
 $string['event_credit_usage_refreshed'] = 'Utilizzo dei crediti aggiornato';
 $string['eventcreditreportexported'] = 'Report utilizzo crediti esportato';
 $string['eventcreditreportexporteddesc'] = 'L\'utente con id \'{$a->userid}\' ha esportato il report utilizzo crediti (vista={$a->view}, formato={$a->dataformat}, righe={$a->rowcount}).';

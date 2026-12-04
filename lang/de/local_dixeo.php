@@ -289,6 +289,7 @@ $string['error:unexpected'] = 'Es ist ein Fehler aufgetreten. Bitte versuchen Si
 $string['error:validation_failed'] = 'Die Anfrage ist ungültig. Prüfen Sie die Werte und versuchen Sie es erneut.';
 $string['error_connection'] = 'Die Verbindung zum Server wurde unterbrochen. Prüfen Sie Ihr Netzwerk und versuchen Sie es erneut.';
 $string['error_connection_synthesis'] = 'Die Verbindung wurde unterbrochen, während die Synthese angefordert wurde. Sie wurde möglicherweise trotzdem gestartet: Laden Sie die Seite neu, bevor Sie sie erneut anfordern.';
+$string['error_unexpected'] = 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut oder kontaktieren Sie Ihren Administrator.';
 $string['event_credit_usage_refreshed'] = 'Credit-Nutzung aktualisiert';
 $string['eventcreditreportexported'] = 'Kreditnutzungsbericht exportiert';
 $string['eventcreditreportexporteddesc'] = 'Der Benutzer mit der ID \'{$a->userid}\' hat den Kreditnutzungsbericht exportiert (Ansicht={$a->view}, Format={$a->dataformat}, Zeilen={$a->rowcount}).';

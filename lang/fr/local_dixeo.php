@@ -289,6 +289,7 @@ $string['error:unexpected'] = 'Une erreur est survenue. Veuillez réessayer ou d
 $string['error:validation_failed'] = 'La requête est invalide. Vérifiez les valeurs et réessayez.';
 $string['error_connection'] = 'La connexion au serveur a été perdue. Vérifiez votre réseau et réessayez.';
 $string['error_connection_synthesis'] = 'La connexion a été perdue pendant la demande de la synthèse. Elle a peut-être quand même été lancée : rechargez la page avant de la redemander.';
+$string['error_unexpected'] = 'Une erreur s\'est produite. Veuillez réessayer ou contacter votre administrateur.';
 $string['event_credit_usage_refreshed'] = 'Utilisation des crédits actualisée';
 $string['eventcreditreportexported'] = 'Rapport d\'utilisation des crédits exporté';
 $string['eventcreditreportexporteddesc'] = 'L\'utilisateur avec l\'id \'{$a->userid}\' a exporté le rapport d\'utilisation des crédits (vue={$a->view}, format={$a->dataformat}, lignes={$a->rowcount}).';

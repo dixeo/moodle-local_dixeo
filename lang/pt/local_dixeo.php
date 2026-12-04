@@ -289,6 +289,7 @@ $string['error:unexpected'] = 'Ocorreu um erro. Tente novamente ou peça ao admi
 $string['error:validation_failed'] = 'O pedido é inválido. Verifique os valores e tente novamente.';
 $string['error_connection'] = 'A ligação ao servidor foi perdida. Verifique a sua rede e tente novamente.';
 $string['error_connection_synthesis'] = 'A ligação foi perdida durante o pedido da síntese. A síntese pode ter sido iniciada mesmo assim: recarregue a página antes de a pedir novamente.';
+$string['error_unexpected'] = 'Algo correu mal. Tente novamente ou contacte o administrador.';
 $string['event_credit_usage_refreshed'] = 'Utilização de créditos atualizada';
 $string['eventcreditreportexported'] = 'Relatório de utilização de créditos exportado';
 $string['eventcreditreportexporteddesc'] = 'O utilizador com id \'{$a->userid}\' exportou o relatório de utilização de créditos (vista={$a->view}, formato={$a->dataformat}, linhas={$a->rowcount}).';

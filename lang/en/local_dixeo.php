@@ -289,6 +289,7 @@ $string['error:unexpected'] = 'Something went wrong. Please try again, or ask yo
 $string['error:validation_failed'] = 'The request is invalid. Check the values and try again.';
 $string['error_connection'] = 'The connection to the server was lost. Check your network and try again.';
 $string['error_connection_synthesis'] = 'The connection was lost while the synthesis was being requested. It may have been started anyway: reload the page before requesting it again.';
+$string['error_unexpected'] = 'Something went wrong. Please try again or contact your administrator.';
 $string['event_credit_usage_refreshed'] = 'Credit usage refreshed';
 $string['eventcreditreportexported'] = 'Credit usage report exported';
 $string['eventcreditreportexporteddesc'] = 'The user with id \'{$a->userid}\' exported the credit usage report (view={$a->view}, format={$a->dataformat}, rows={$a->rowcount}).';
