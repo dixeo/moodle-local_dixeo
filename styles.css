@@ -2658,7 +2658,8 @@ body.local-dixeo-consent-locked {
     min-height: 24px;
 }
 
-.ldx-page .ldx-row-title {
+.ldx-page .ldx-row-title,
+.ldx-cm .ldx-row-title {
     margin: 0;
     font-size: 15px;
     font-weight: 600;
@@ -2678,7 +2679,8 @@ body.local-dixeo-consent-locked {
     gap: 10px;
 }
 
-.ldx-page .ldx-row-desc {
+.ldx-page .ldx-row-desc,
+.ldx-cm .ldx-row-desc {
     max-width: 440px;
     margin: 0;
     font-size: 13px;
@@ -2710,7 +2712,8 @@ body.local-dixeo-consent-locked {
     border-radius: 6px;
 }
 
-.ldx-page .ldx-obtn {
+.ldx-page .ldx-obtn,
+.ldx-cm .ldx-obtn {
     padding: 4px 10px;
     font-size: 12.5px;
     font-weight: 600;
@@ -2721,7 +2724,8 @@ body.local-dixeo-consent-locked {
     border-radius: 6px;
 }
 
-.ldx-page .ldx-obtn:hover {
+.ldx-page .ldx-obtn:hover,
+.ldx-cm .ldx-obtn:hover {
     background: #F2F7FD;
 }
 
@@ -2731,7 +2735,9 @@ body.local-dixeo-consent-locked {
 }
 
 .ldx-page .ldx-sel,
-.ldx-page .ldx-field {
+.ldx-cm .ldx-sel,
+.ldx-page .ldx-field,
+.ldx-cm .ldx-field {
     flex: none;
     width: 300px;
     height: auto;
@@ -2743,7 +2749,8 @@ body.local-dixeo-consent-locked {
     border-radius: 8px;
 }
 
-.ldx-page .ldx-sel {
+.ldx-page .ldx-sel,
+.ldx-cm .ldx-sel {
     padding-right: 36px;
 }
 
@@ -2771,7 +2778,8 @@ body.local-dixeo-consent-locked {
     box-shadow: 0 0 0 3px rgba(26, 111, 214, .18);
 }
 
-.ldx-page .ldx-chip {
+.ldx-page .ldx-chip,
+.ldx-cm .ldx-chip {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -2785,11 +2793,13 @@ body.local-dixeo-consent-locked {
     border-radius: 6px;
 }
 
-.ldx-page .ldx-chip[hidden] {
+.ldx-page .ldx-chip[hidden],
+.ldx-cm .ldx-chip[hidden] {
     display: none;
 }
 
-.ldx-page .ldx-chip:hover {
+.ldx-page .ldx-chip:hover,
+.ldx-cm .ldx-chip:hover {
     background: #E3E6EA;
 }
 
@@ -2797,7 +2807,8 @@ body.local-dixeo-consent-locked {
     color: #6B737D;
 }
 
-.ldx-page .ldx-multi-add {
+.ldx-page .ldx-multi-add,
+.ldx-cm .ldx-multi-add {
     flex: 1 1 110px;
     min-width: 110px;
     padding: 2px 4px;
@@ -2807,7 +2818,8 @@ body.local-dixeo-consent-locked {
     border: 0;
 }
 
-.ldx-page .ldx-multi-add:focus {
+.ldx-page .ldx-multi-add:focus,
+.ldx-cm .ldx-multi-add:focus {
     outline: 0;
 }
 
@@ -2849,4 +2861,215 @@ body.local-dixeo-consent-locked {
     .ldx-multi {
         width: 100%;
     }
+}
+
+/* Course settings modal (local_dixeo/course_settings). */
+.ldx-cm-dialog .modal-content {
+    overflow: hidden;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
+}
+
+.ldx-cm-dialog .modal-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid #EEF0F3;
+}
+
+.ldx-cm-dialog .modal-title {
+    flex: 1 1 auto;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    color: #1B1F24;
+}
+
+.ldx-cm-course {
+    order: 3;
+    flex-basis: 100%;
+    margin-top: 4px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #6B737D;
+}
+
+.ldx-cm-dialog .modal-body {
+    padding: 20px 24px 24px;
+    background: #F6F7F9;
+}
+
+.ldx-cm-dialog .modal-footer {
+    padding: 14px 24px;
+    background: #fff;
+    border-top: 1px solid #E3E6EA;
+}
+
+.ldx-cm {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    color: #1B1F24;
+}
+
+.ldx-cm-card {
+    background: #fff;
+    border: 1px solid #E3E6EA;
+    border-radius: 12px;
+}
+
+.ldx-cm .ldx-row {
+    padding: 14px 18px;
+}
+
+.ldx-cm-card > .ldx-row:first-child {
+    border-top: 0;
+}
+
+.ldx-cm-master .ldx-row {
+    padding: 18px;
+}
+
+.ldx-cm-master .ldx-row-title {
+    font-size: 16px;
+}
+
+.ldx-row-default {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #6B737D;
+    text-align: right;
+}
+
+.ldx-cm-offhint {
+    display: none;
+    margin: 0;
+    font-size: 13px;
+    color: #59616B;
+}
+
+.ldx-cm:has([data-dixeo-setting="local_dixeo__enabled"]:not(:checked)) .ldx-cm-offhint {
+    display: block;
+}
+
+.ldx-cm:has([data-dixeo-setting="local_dixeo__enabled"]:not(:checked)) .ldx-cm-tabarea {
+    display: none;
+}
+
+.ldx-cm-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #D5D9DF;
+}
+
+.ldx-cm .ldx-cm-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    margin-bottom: -1px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #59616B;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+}
+
+.ldx-cm .ldx-cm-tab[aria-selected="true"] {
+    color: #1A6FD6;
+    border-bottom-color: #1A6FD6;
+}
+
+.ldx-cm-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #8A5300;
+    background: #FFF4DE;
+    border-radius: 9px;
+}
+
+.ldx-cm-dot[hidden],
+.ldx-cm-panel[hidden],
+.ldx-cm-status[hidden],
+.ldx-cm-delete[hidden] {
+    display: none;
+}
+
+.ldx-cm-status {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    margin: 0 18px 14px;
+    font-size: 13px;
+    background: #FAFBFC;
+    border: 1px solid #E3E6EA;
+    border-radius: 10px;
+}
+
+.ldx-cm-status-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.ldx-cm-status-rest {
+    color: #6B737D;
+}
+
+.ldx-cm-status-icon {
+    display: inline-flex;
+    flex: none;
+}
+
+.ldx-cm-status-icon--error {
+    color: #C23B3B;
+}
+
+.ldx-cm-status-icon--syncing {
+    color: #1A6FD6;
+}
+
+.ldx-cm-status-icon--ok {
+    color: #1F7A45;
+}
+
+.ldx-cm-delete {
+    padding: 12px 18px;
+    border-top: 1px solid #EEF0F3;
+}
+
+.ldx-cm .ldx-cm-deletelink {
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #C23B3B;
+    background: none;
+    border: 0;
+}
+
+.ldx-cm .ldx-cm-deletelink:hover {
+    text-decoration: underline;
+}
+
+.ldx-cm-foot {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    align-items: center;
+}
+
+.ldx-cm-count {
+    margin-right: auto;
+    font-size: 14px;
+    color: #3B4249;
 }

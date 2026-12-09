@@ -277,3 +277,25 @@ function local_dixeo_dixeo_settings(): array {
         ],
     ];
 }
+
+/**
+ * Body of the course settings modal, for core/fragment.
+ *
+ * @param array $args The course context, and tab: the tab to show first (filesync or tutor).
+ * @return string
+ */
+function local_dixeo_output_fragment_course_settings(array $args): string {
+    global $PAGE;
+    $context = $args['context'];
+    if (!$context instanceof \context_course) {
+        throw new \moodle_exception('invalidcontext');
+    }
+    require_capability('moodle/course:update', $context);
+    $tab = clean_param($args['tab'] ?? '', PARAM_ALPHA);
+    $modal = new \local_dixeo\output\course_settings_modal(
+        $context,
+        $tab ?: \local_dixeo\output\course_settings_modal::DEFAULT_TAB
+    );
+    $output = $PAGE->get_renderer('core');
+    return $output->render_from_template('local_dixeo/course_settings', $modal->export_for_template($output));
+}

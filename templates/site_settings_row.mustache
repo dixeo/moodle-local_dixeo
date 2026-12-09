@@ -17,8 +17,9 @@
 {{!
     @template local_dixeo/site_settings_row
 
-    One setting row of a Dixeo site page card: title, "changed" chip with Undo, description and control.
-    The control is a switch, dropdown, multiselect of chips, text, number or text area.
+    One setting row of a Dixeo site page card or of the course settings modal: title, "changed" chip with
+    Undo, description and control. The control is a switch, dropdown, multiselect of chips, text, number or
+    text area. In a course, a list copied from a site default names that default under the control.
 
     Example context (json):
     {
@@ -38,9 +39,9 @@
         {{#desc}}<p class="ldx-row-desc" id="ldx-f-{{field}}-desc">{{desc}}</p>{{/desc}}
         {{#isswitch}}
         <span class="ldx-switch">
-            <input type="hidden" name="{{field}}" value="0">
+            <input type="hidden" name="{{field}}" value="0"{{#disabled}} disabled{{/disabled}}>
             <input type="checkbox" class="ldx-switch-input" id="ldx-f-{{field}}" role="switch" name="{{field}}" value="1"
-                data-dixeo-setting="{{field}}" aria-describedby="ldx-f-{{field}}-desc"{{#checked}} checked{{/checked}}>
+                data-dixeo-setting="{{field}}" aria-describedby="ldx-f-{{field}}-desc"{{#checked}} checked{{/checked}}{{#disabled}} disabled{{/disabled}}>
             <span class="ldx-switch-track" aria-hidden="true"></span>
         </span>
         {{/isswitch}}
@@ -82,4 +83,5 @@
             data-dixeo-setting="{{field}}" aria-describedby="ldx-f-{{field}}-desc">{{value}}</textarea>
         {{/istextarea}}
     </div>
+    {{#defaultlabel}}<p class="ldx-row-default">{{defaultlabel}}</p>{{/defaultlabel}}
 </div>

@@ -1,0 +1,80 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_dixeo/course_settings
+
+    Body of the course settings modal: the Dixeo switch, then the File Sync and Tutor tabs.
+    The tabs are hidden while the Dixeo switch is off (styles.css, from the switch state).
+
+    Example context (json):
+    {
+        "contextid": 30, "courseid": 3, "coursename": "Biology 101",
+        "master": {"field": "local_dixeo__enabled", "title": "Dixeo is enabled", "desc": "If Dixeo is turned off…",
+            "value": "1", "isswitch": true, "checked": true, "initiallabel": "On", "changedlabel": "Changed, was On"},
+        "hastabs": true,
+        "tabs": [
+            {"id": "filesync", "label": "File Sync", "iconfilesync": true, "current": true, "filesync": true,
+             "cansync": true, "rows": []},
+            {"id": "tutor", "label": "Tutor", "icontutor": true, "current": false, "filesync": false,
+             "cansync": false, "rows": []}
+        ]
+    }
+}}
+<div class="ldx-cm" data-region="local_dixeo-course-settings" data-contextid="{{contextid}}" data-courseid="{{courseid}}">
+    {{#master}}
+    <div class="ldx-cm-card ldx-cm-master">
+        {{> local_dixeo/site_settings_row }}
+    </div>
+    {{/master}}
+    <p class="ldx-cm-offhint">{{#str}} coursesettings_offhint, local_dixeo {{/str}}</p>
+    {{#hastabs}}
+    <div class="ldx-cm-tabarea">
+        <div class="ldx-cm-tabs" role="tablist">
+            {{#tabs}}
+            <button type="button" class="ldx-cm-tab" role="tab" id="ldx-cm-tab-{{id}}" aria-controls="ldx-cm-panel-{{id}}"
+                data-action="local_dixeo-cm-tab" data-tab="{{id}}"
+                aria-selected="{{#current}}true{{/current}}{{^current}}false{{/current}}"{{^current}} tabindex="-1"{{/current}}>
+                {{#iconfilesync}}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 21v-5h5"></path><path d="M21 3v5h-5"></path></svg>{{/iconfilesync}}
+                {{#icontutor}}<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>{{/icontutor}}
+                {{label}}
+                <span class="ldx-cm-dot" data-region="local_dixeo-cm-dot" hidden></span>
+            </button>
+            {{/tabs}}
+        </div>
+        {{#tabs}}
+        <div class="ldx-cm-card ldx-cm-panel" role="tabpanel" id="ldx-cm-panel-{{id}}" aria-labelledby="ldx-cm-tab-{{id}}"
+            data-region="local_dixeo-cm-panel" data-tab="{{id}}"{{^current}} hidden{{/current}}>
+            {{#rows}}{{> local_dixeo/site_settings_row }}{{/rows}}
+            {{#filesync}}
+            <div class="ldx-cm-status" data-region="local_dixeo-cm-status" hidden>
+                <span class="ldx-cm-status-icon" data-region="local_dixeo-cm-status-icon" aria-hidden="true"></span>
+                <span class="ldx-cm-status-text" data-region="local_dixeo-cm-status-text" aria-live="polite"></span>
+                {{#cansync}}
+                <button type="button" class="ldx-obtn" data-action="local_dixeo-cm-syncnow">{{#str}} coursesettings_syncnow, local_dixeo {{/str}}</button>
+                {{/cansync}}
+            </div>
+            {{#cansync}}
+            <div class="ldx-cm-delete" data-region="local_dixeo-cm-delete" hidden>
+                <button type="button" class="ldx-cm-deletelink" data-action="local_dixeo-cm-delete">{{#str}} coursesettings_delete, local_dixeo {{/str}}</button>
+            </div>
+            {{/cansync}}
+            {{/filesync}}
+        </div>
+        {{/tabs}}
+    </div>
+    {{/hastabs}}
+</div>

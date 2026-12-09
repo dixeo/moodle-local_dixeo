@@ -2508,6 +2508,20 @@ define([
             activity = (typedActivity && typedActivity.value) ? typedActivity.value : button.dataset.activityName;
         }
         const name = activity ? (button.dataset.courseName || '') : courseName(button);
+        // A saved course opens the course settings modal. Assignments, Preferences and unsaved courses stay here.
+        if (!activity && button.dataset.courseid && button.dataset.contextid && button.dataset.preferencesonly !== '1') {
+            return new Promise(function(resolve, reject) {
+                require(['local_dixeo/course_settings'], function(CourseSettings) {
+                    CourseSettings.open({
+                        contextid: Number(button.dataset.contextid),
+                        courseid: Number(button.dataset.courseid),
+                        coursename: name,
+                        tab: (button.dataset.initial || '') === 'feature:tutor' ? 'tutor' : 'filesync',
+                        reload: !button.closest('form'),
+                    }).then(resolve).catch(Notification.exception);
+                }, reject);
+            });
+        }
         const requests = [{key: 'settings_modal_title', component: 'local_dixeo'}];
         if (activity) {
             requests.push({

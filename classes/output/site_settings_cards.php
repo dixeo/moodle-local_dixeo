@@ -24,7 +24,8 @@ use local_dixeo\settings\definition;
  * The settings cards of the Dixeo site page, built from the settings catalogue.
  *
  * Every row edits one Dixeo-layer value. The same list drives the page and the save in
- * site_settings.php, so a field can only be saved when it is on the page.
+ * site_settings.php, so a field can only be saved when it is on the page. The course settings
+ * modal builds its rows here too, with the values of its course.
  *
  * @package    local_dixeo
  * @copyright  2026 Edunao SAS (contact@edunao.com)
@@ -50,8 +51,20 @@ class site_settings_cards {
     /** @var array<string, definition>|null Catalogue entries by component/key. */
     private ?array $definitions = null;
 
-    /** @var array<string, string> Site values of the rows already built, by field name. */
+    /** @var array<string, string> Values of the rows already built, by field name. */
     private array $values = [];
+
+    /** @var \context Context whose values the rows show: the system context, or a course. */
+    private \context $context;
+
+    /**
+     * Rows built for one context.
+     *
+     * @param \context|null $context The system context (the default) or a course context.
+     */
+    public function __construct(?\context $context = null) {
+        $this->context = $context ?? \context_system::instance();
+    }
 
     /**
      * The cards, their groups and rows.
@@ -302,7 +315,7 @@ class site_settings_cards {
      * @param array $specs Rows as [component, key, title, description].
      * @return array[]
      */
-    private function rows(array $specs): array {
+    public function rows(array $specs): array {
         $rows = [];
         foreach ($specs as [$component, $key, $title, $desc]) {
             $definition = $this->definition($component, $key);
@@ -325,9 +338,8 @@ class site_settings_cards {
         $component = $definition->get_component();
         $key = $definition->get_key();
         $field = self::field($component, $key);
-        $value = service_factory::get_settings_config()
-            ->get($component, $key, \context_system::instance())
-            ->get_value();
+        $config = service_factory::get_settings_config();
+        $value = $config->get($component, $key, $this->context)->get_value();
         $this->values[$field] = $value;
 
         $type = self::is_modules($definition) ? 'modules' : $definition->get_type();
@@ -376,6 +388,16 @@ class site_settings_cards {
         }
 
         $row['changedlabel'] = get_string('sitesettings_changed_was', 'local_dixeo', $row['initiallabel']);
+
+        // In a course, a list copied from a site default names that default under the control.
+        $parent = $definition->get_retain_parent();
+        if ($row['ismulti'] && $parent !== null && $this->context->contextlevel === CONTEXT_COURSE) {
+            $default = $config->get($component, $parent, \context_system::instance())->get_value();
+            $defaults = array_filter(array_map('trim', explode(',', $default)), 'strlen');
+            $names = array_values(array_intersect_key($this->option_labels($definition, $type), array_flip($defaults)));
+            $row['defaultlabel'] = get_string('coursesettings_default', 'local_dixeo',
+                $names ? implode(', ', $names) : get_string('sitesettings_none', 'local_dixeo'));
+        }
 
         // A row whose parent switch is off is hidden, here and in the page script.
         $requires = $definition->get_requires();
