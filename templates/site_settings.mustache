@@ -28,9 +28,9 @@
             "state": "connected", "isconnected": true, "isnotconnected": false, "isnocredits": false,
             "host": "api.dixeo.com", "showcredits": true, "credits": "84,523", "reporturl": null
         },
-        "features": {"uniqid": "real", "enabled": true, "disabled": false, "preview": false},
+        "features": {"enabled": true, "disabled": false},
         "modaljson": "{}",
-        "global": {"disabled": false, "groups": []}
+        "cards": []
     }
 }}
 <div class="ldx-page" data-region="local_dixeo-site-settings" data-modal="{{modaljson}}">
@@ -46,7 +46,7 @@
         {{#features}}{{> local_dixeo/site_settings_features }}{{/features}}
         {{! Every setting below the features switch is hidden while Dixeo is off (styles.css, from the switch state). }}
         <div class="ldx-dependent" data-region="local_dixeo-dependent">
-            {{#global}}{{> local_dixeo/site_settings_global }}{{/global}}
+            {{#cards}}{{> local_dixeo/site_settings_card }}{{/cards}}
         </div>
 
         <div class="ldx-savebar" data-region="local_dixeo-savebar" hidden>

@@ -1,0 +1,93 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_dixeo/site_settings_card
+
+    One settings card of the Dixeo site page: a heading, an optional badge and groups of rows.
+    Collapsed groups stay hidden until the card's "more" link is clicked.
+
+    Example context (json):
+    {
+        "id": "designer",
+        "title": "Course Designer",
+        "desc": "Settings for course generation.",
+        "badgelive": false,
+        "badgecopy": false,
+        "tip": "",
+        "groups": [
+            {"title": "Generated courses", "iconcourse": true, "collapsed": false,
+             "rows": [
+                {"field": "block_dixeo_designer__categoryname", "title": "Category for generated courses",
+                 "desc": "Where new generated courses are created.", "value": "Dixeo courses", "istext": true,
+                 "initiallabel": "Dixeo courses"}
+             ]}
+        ],
+        "more": null
+    }
+}}
+<section class="ldx-panel" id="ldx-card-{{id}}" aria-labelledby="ldx-card-{{id}}-title">
+    <div class="ldx-panel-head">
+        <div>
+            <h2 class="ldx-panel-title" id="ldx-card-{{id}}-title">{{title}}</h2>
+            <p class="ldx-panel-desc">{{desc}}</p>
+        </div>
+        {{#badgelive}}
+        <span class="ldx-badge ldx-badge--live" tabindex="0" aria-describedby="ldx-card-{{id}}-tip">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8a6 6 0 0 1 0 8.4"></path><path d="M7.8 16.2a6 6 0 0 1 0-8.4"></path><path d="M19.1 4.9a10 10 0 0 1 0 14.2"></path><path d="M4.9 19.1a10 10 0 0 1 0-14.2"></path></svg>
+            {{#str}} sitesettings_global_live, local_dixeo {{/str}}
+            <span class="ldx-tip" id="ldx-card-{{id}}-tip" role="tooltip">{{tip}}</span>
+        </span>
+        {{/badgelive}}
+        {{#badgecopy}}
+        <span class="ldx-badge ldx-badge--copy" tabindex="0" aria-describedby="ldx-card-{{id}}-tip">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"></rect><path d="M4 16V5a1 1 0 0 1 1-1h11"></path></svg>
+            {{#str}} sitesettings_badge_copy, local_dixeo {{/str}}
+            <span class="ldx-tip" id="ldx-card-{{id}}-tip" role="tooltip">{{tip}}</span>
+        </span>
+        {{/badgecopy}}
+    </div>
+    {{#groups}}
+    <div class="ldx-subbox"{{#collapsed}} data-region="local_dixeo-more" hidden{{/collapsed}}>
+        <div class="ldx-subbox-head">
+            <span class="ldx-subbox-icon" aria-hidden="true">
+                {{#icondixeo}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"></path></svg>{{/icondixeo}}
+                {{#iconfilesync}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 0 1-15 6.7L3 16"></path><path d="M3 12a9 9 0 0 1 15-6.7L21 8"></path><path d="M3 21v-5h5"></path><path d="M21 3v5h-5"></path></svg>{{/iconfilesync}}
+                {{#icontutor}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>{{/icontutor}}
+                {{#iconimages}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-5-5L5 21"></path></svg>{{/iconimages}}
+                {{#iconfeedback}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>{{/iconfeedback}}
+                {{#iconauthorship}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>{{/iconauthorship}}
+                {{#icongrading}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>{{/icongrading}}
+                {{#iconsubmissions}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m17 8-5-5-5 5"></path><path d="M12 3v12"></path></svg>{{/iconsubmissions}}
+                {{#iconcourse}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>{{/iconcourse}}
+                {{#iconcertificate}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"></circle><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"></path></svg>{{/iconcertificate}}
+                {{#iconlti}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>{{/iconlti}}
+                {{#iconenrol}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M19 8v6"></path><path d="M22 11h-6"></path></svg>{{/iconenrol}}
+            </span>
+            {{title}}
+        </div>
+        {{#rows}}{{> local_dixeo/site_settings_row }}{{/rows}}
+    </div>
+    {{/groups}}
+    {{#more}}
+    <div class="ldx-more-row" data-region="local_dixeo-more-row">
+        <button type="button" class="ldx-more" data-action="local_dixeo-more">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+            {{more}}
+        </button>
+    </div>
+    {{/more}}
+</section>

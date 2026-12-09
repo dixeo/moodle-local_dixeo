@@ -1,0 +1,85 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_dixeo/site_settings_row
+
+    One setting row of a Dixeo site page card: title, "changed" chip with Undo, description and control.
+    The control is a switch, dropdown, multiselect of chips, text, number or text area.
+
+    Example context (json):
+    {
+        "field": "local_dixeo__enabled_default", "title": "Enable Dixeo", "desc": "Turns Dixeo on in new courses.",
+        "value": "0", "isswitch": true, "checked": false, "initiallabel": "Off", "changedlabel": "Changed, was Off"
+    }
+}}
+<div class="ldx-row{{#istextarea}} ldx-row--stack{{/istextarea}}" data-region="local_dixeo-row"{{#requires}} data-requires="{{requires}}"{{/requires}}{{#hidden}} hidden{{/hidden}}>
+    <div class="ldx-row-head">
+        <label class="ldx-row-title" for="ldx-f-{{field}}">{{title}}</label>
+        <span class="ldx-act" data-region="local_dixeo-act" hidden>
+            <span class="ldx-chip-pend">{{changedlabel}}</span>
+            <button type="button" class="ldx-obtn" data-action="local_dixeo-undo">{{#str}} sitesettings_undo, local_dixeo {{/str}}</button>
+        </span>
+    </div>
+    <div class="ldx-row-body">
+        {{#desc}}<p class="ldx-row-desc" id="ldx-f-{{field}}-desc">{{desc}}</p>{{/desc}}
+        {{#isswitch}}
+        <span class="ldx-switch">
+            <input type="hidden" name="{{field}}" value="0">
+            <input type="checkbox" class="ldx-switch-input" id="ldx-f-{{field}}" role="switch" name="{{field}}" value="1"
+                data-dixeo-setting="{{field}}" aria-describedby="ldx-f-{{field}}-desc"{{#checked}} checked{{/checked}}>
+            <span class="ldx-switch-track" aria-hidden="true"></span>
+        </span>
+        {{/isswitch}}
+        {{#isselect}}
+        <select class="custom-select form-select ldx-sel" id="ldx-f-{{field}}" name="{{field}}" data-dixeo-setting="{{field}}"
+            aria-describedby="ldx-f-{{field}}-desc">
+            {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}
+        </select>
+        {{/isselect}}
+        {{#ismulti}}
+        <div class="ldx-multi" data-region="local_dixeo-multi">
+            <input type="hidden" name="{{field}}_sent" value="1">
+            <select multiple hidden name="{{field}}[]" data-dixeo-setting="{{field}}" data-region="local_dixeo-multi-value">
+                {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/options}}
+            </select>
+            {{#options}}
+            <button type="button" class="ldx-chip" data-value="{{value}}" data-action="local_dixeo-chip-remove"{{^selected}} hidden{{/selected}}>
+                {{label}}<span class="ldx-chip-x" aria-hidden="true">×</span>
+                <span class="sr-only visually-hidden">{{#str}} remove {{/str}}</span>
+            </button>
+            {{/options}}
+            <select class="ldx-multi-add" id="ldx-f-{{field}}" data-region="local_dixeo-multi-add" aria-describedby="ldx-f-{{field}}-desc">
+                <option value="">{{#str}} sitesettings_add, local_dixeo {{/str}}</option>
+                {{#options}}<option value="{{value}}"{{#selected}} hidden disabled{{/selected}}>{{label}}</option>{{/options}}
+            </select>
+        </div>
+        {{/ismulti}}
+        {{#istext}}
+        <input type="text" class="form-control ldx-field" id="ldx-f-{{field}}" name="{{field}}" value="{{value}}"
+            data-dixeo-setting="{{field}}" aria-describedby="ldx-f-{{field}}-desc">
+        {{/istext}}
+        {{#isnumber}}
+        <input type="number" class="form-control ldx-field" id="ldx-f-{{field}}" name="{{field}}" value="{{value}}"
+            {{#hasmin}}min="{{min}}" {{/hasmin}}{{#hasmax}}max="{{max}}" {{/hasmax}}data-dixeo-setting="{{field}}"
+            aria-describedby="ldx-f-{{field}}-desc">
+        {{/isnumber}}
+        {{#istextarea}}
+        <textarea class="form-control ldx-field ldx-textarea" id="ldx-f-{{field}}" name="{{field}}" rows="3"
+            data-dixeo-setting="{{field}}" aria-describedby="ldx-f-{{field}}-desc">{{value}}</textarea>
+        {{/istextarea}}
+    </div>
+</div>

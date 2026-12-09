@@ -26,6 +26,7 @@ require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
 use local_dixeo\external\service_factory;
+use local_dixeo\output\site_settings_cards;
 use local_dixeo\output\site_settings_page;
 
 admin_externalpage_setup('local_dixeo');
@@ -33,7 +34,8 @@ admin_externalpage_setup('local_dixeo');
 $pageurl = new moodle_url('/local/dixeo/site_settings.php');
 $context = context_system::instance();
 
-if (data_submitted() && confirm_sesskey()) {
+if (data_submitted()) {
+    require_sesskey();
     require_capability('moodle/site:config', $context);
 
     // The switch is disabled until the site is connected, so nothing is saved before that.
@@ -44,26 +46,42 @@ if (data_submitted() && confirm_sesskey()) {
         $config->set('local_dixeo', 'enabled', $context, $enabled ? '1' : '0');
     }
 
-    // Global settings: site values that every course follows. Their fields are disabled, so not sent, until connected,
-    // and they are hidden, so not saved, while Dixeo is off.
-    $saveglobal = $connected && $enabled;
-    foreach (site_settings_page::GLOBAL_SETTINGS as $field => [$component, $key, $values]) {
-        if ($values === null) {
-            // The multiselect sends no value when emptied, so a marker says it was on the form.
-            if (!$saveglobal || !optional_param($field . '_sent', 0, PARAM_BOOL)) {
-                continue;
+    // The settings cards. Their fields are disabled, so not sent, until connected, and hidden, so not saved,
+    // while Dixeo is off.
+    $errors = [];
+    if ($connected && $enabled) {
+        foreach ((new site_settings_cards())->fields() as $field => [$component, $key, $type, $allowed]) {
+            if ($type === 'multiselect' || $type === 'modules') {
+                // An emptied multiselect sends no value, so a marker says it was on the form.
+                if (!optional_param($field . '_sent', 0, PARAM_BOOL)) {
+                    continue;
+                }
+                $chosen = optional_param_array($field, [], PARAM_RAW_TRIMMED);
+                $value = implode(',', array_values(array_intersect($allowed, $chosen)));
+            } else if ($type === 'bool') {
+                $value = optional_param($field, null, PARAM_BOOL);
+                if ($value === null) {
+                    continue;
+                }
+                $value = $value ? '1' : '0';
+            } else {
+                $value = optional_param($field, null, $type === 'number' ? PARAM_INT : PARAM_TEXT);
+                if ($value === null || ($allowed !== null && !in_array((string) $value, $allowed, true))) {
+                    continue;
+                }
+                $value = trim((string) $value);
             }
-            $chosen = optional_param_array($field, [], PARAM_PLUGIN);
-            $value = implode(',', array_values(array_intersect(array_keys(site_settings_page::activity_types()), $chosen)));
-        } else {
-            $value = optional_param($field, null, PARAM_ALPHANUMEXT);
-            if (!$saveglobal || $value === null || !in_array($value, $values, true)) {
-                continue;
+            try {
+                $config->set($component, $key, $context, $value);
+            } catch (\moodle_exception $e) {
+                $errors[] = $e->getMessage();
             }
         }
-        $config->set($component, $key, $context, $value);
     }
 
+    if ($errors) {
+        redirect($pageurl, implode('<br>', array_map('s', $errors)), null, \core\output\notification::NOTIFY_ERROR);
+    }
     redirect($pageurl, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 

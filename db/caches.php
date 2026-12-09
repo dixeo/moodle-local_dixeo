@@ -54,6 +54,13 @@ $definitions = [
         'simpledata' => true,
         'ttl' => 5 * 60, // 5 minutes
     ],
+    // Credit balance shown on the Dixeo site page, key 'balance'. Purged by a successful connection save.
+    'creditbalance' => [
+        'mode' => \cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 60,
+    ],
     // Text of a module core_search activity document, keyed by cmid.
     // Versioned with the course cacherev, so any module change makes the entry stale (see rebuild_course_cache()).
     'modulesearchtext' => [

@@ -178,20 +178,20 @@ class file_sync_service {
      * Always stores the course setting from the Dixeo default for new courses, including Off.
      * The operational row is created only when that value is On. The site setting authorises
      * the change, so the course creator does not need local/dixeo:syncfiles or moodle/course:update.
-     * Does nothing when Dixeo is off for the course.
+     * Where Dixeo is off for the course, only the setting is stored.
      *
      * @param int $courseid The new course ID.
      * @param int $userid The user who created the course.
      * @return void
      */
     public function enable_new_course(int $courseid, int $userid): void {
+        $default = (new config())->new_course_default_value('local_dixeo', 'filesync_enabled');
+        $enabled = $default === '1';
+        // The course keeps its File Sync value while Dixeo is off there; nothing is sent until it is on.
+        $this->write_filesync_setting($courseid, $enabled ? '1' : '0');
         if (!$this->dixeo_enabled($courseid)) {
             return;
         }
-
-        $default = (new config())->new_course_default_value('local_dixeo', 'filesync_enabled');
-        $enabled = $default === '1';
-        $this->write_filesync_setting($courseid, $enabled ? '1' : '0');
         $this->apply_course_filesync($courseid, $userid, $enabled);
     }
 
@@ -1700,19 +1700,26 @@ class file_sync_service {
     }
 
     /**
-     * Remote file list, or null when the API is not configured or the call fails.
+     * Remote file list, or null when the list must show local state only.
+     *
+     * The API is called only when Dixeo is on for the course, the client is configured
+     * and the course has a file sync row. The call has short timeouts so that the course
+     * modal stays responsive when the API is slow, and any failure yields null.
      *
      * @param int $courseid The course ID.
      * @return array|null
      */
     private function fetch_remote_file_list(int $courseid): ?array {
-        if (!$this->client->is_configured()) {
+        if (!$this->dixeo_enabled($courseid) || !$this->client->is_configured()) {
+            return null;
+        }
+        if ($this->repository->get_by_courseid($courseid) === null) {
             return null;
         }
 
         try {
-            $response = $this->client->list_files((string) $courseid);
-        } catch (api_exception $e) {
+            $response = $this->client->with_timeouts(10, 5)->list_files((string) $courseid);
+        } catch (\Throwable $e) {
             return null;
         }
 

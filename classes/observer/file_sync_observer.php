@@ -47,7 +47,7 @@ class file_sync_observer {
     private const FILE_MODULE_TYPES = ['resource', 'folder', 'scorm'];
 
     /**
-     * Turn file sync on for a new course when the Dixeo setting says so.
+     * Store the new-course Dixeo switch and File Sync defaults, and start sync when both are on.
      *
      * @param course_created $event The event.
      * @return void
@@ -58,6 +58,12 @@ class file_sync_observer {
             return;
         }
 
+        // The course's own Dixeo switch first: the File Sync default below checks it.
+        service_factory::get_settings_config()->apply_new_course_default(
+            'local_dixeo',
+            'enabled',
+            \context_course::instance($courseid)
+        );
         service_factory::get_file_sync_service()->enable_new_course($courseid, (int) $event->userid);
     }
 

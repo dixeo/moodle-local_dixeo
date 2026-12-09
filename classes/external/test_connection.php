@@ -108,6 +108,7 @@ class test_connection extends external_api {
         set_config('api_url', $url, 'local_dixeo');
         set_config('api_key', $key, 'local_dixeo');
         set_config('namespace', $namespace, 'local_dixeo');
+        \cache::make('local_dixeo', 'creditbalance')->purge();
         add_to_config_log('api_url', $oldurl, $url, 'local_dixeo');
         add_to_config_log('namespace', $oldnamespace, $namespace, 'local_dixeo');
         // The key itself never goes to the log.

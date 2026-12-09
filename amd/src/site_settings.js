@@ -21,8 +21,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import $ from 'jquery';
-import Autocomplete from 'core/form-autocomplete';
 import {getString, getStrings} from 'core/str';
 import * as FormChangeChecker from 'core_form/changechecker';
 import Ajax from 'core/ajax';
@@ -39,12 +37,23 @@ const SELECTORS = {
     discard: '[data-action="local_dixeo-discard"]',
     master: '[data-dixeo-setting="enabled"]',
     dependent: '[data-region="local_dixeo-dependent"]',
+    row: '[data-region="local_dixeo-row"]',
+    act: '[data-region="local_dixeo-act"]',
+    undo: '[data-action="local_dixeo-undo"]',
+    more: '[data-action="local_dixeo-more"]',
+    morerow: '[data-region="local_dixeo-more-row"]',
+    morerows: '[data-region="local_dixeo-more"]',
+    card: '.ldx-panel',
+    multi: '[data-region="local_dixeo-multi"]',
+    multivalue: '[data-region="local_dixeo-multi-value"]',
+    multiadd: '[data-region="local_dixeo-multi-add"]',
+    chipremove: '[data-action="local_dixeo-chip-remove"]',
 };
 
 /**
  * Current value of a setting input.
  *
- * @param {HTMLInputElement|HTMLSelectElement} input
+ * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} input
  * @returns {string}
  */
 const valueOf = (input) => {
@@ -60,7 +69,7 @@ const valueOf = (input) => {
 /**
  * Value of a setting input as the page rendered it, before any change by the user or the browser.
  *
- * @param {HTMLInputElement|HTMLSelectElement} input
+ * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} input
  * @returns {string}
  */
 const renderedValueOf = (input) => {
@@ -75,6 +84,62 @@ const renderedValueOf = (input) => {
         return selected.length ? selected[0] : (input.options[0]?.value ?? '');
     }
     return input.defaultValue;
+};
+
+/**
+ * Put a setting input back to the value the page rendered.
+ *
+ * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} input
+ */
+const restore = (input) => {
+    if (input.type === 'checkbox') {
+        input.checked = input.defaultChecked;
+    } else if (input.tagName === 'SELECT') {
+        [...input.options].forEach((option) => {
+            option.selected = option.defaultSelected;
+        });
+        if (!input.multiple && !input.selectedOptions.length && input.options.length) {
+            input.options[0].selected = true;
+        }
+    } else {
+        input.value = input.defaultValue;
+    }
+};
+
+/**
+ * Show the chips and the "Add" choices of a multiselect from its hidden select.
+ *
+ * @param {HTMLElement} multi The multiselect container.
+ */
+const syncMulti = (multi) => {
+    const select = multi.querySelector(SELECTORS.multivalue);
+    const selected = new Set([...select.selectedOptions].map((option) => option.value));
+    multi.querySelectorAll(SELECTORS.chipremove).forEach((chip) => {
+        chip.hidden = !selected.has(chip.dataset.value);
+    });
+    [...multi.querySelector(SELECTORS.multiadd).options].forEach((option) => {
+        if (option.value !== '') {
+            option.hidden = selected.has(option.value);
+            option.disabled = selected.has(option.value);
+        }
+    });
+};
+
+/**
+ * Change one option of a multiselect and tell the form.
+ *
+ * @param {HTMLElement} multi The multiselect container.
+ * @param {string} value Option value.
+ * @param {boolean} selected Whether the option is now selected.
+ */
+const setMultiOption = (multi, value, selected) => {
+    const select = multi.querySelector(SELECTORS.multivalue);
+    const option = [...select.options].find((item) => item.value === value);
+    if (option) {
+        option.selected = selected;
+        syncMulti(multi);
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+    }
 };
 
 /**
@@ -188,47 +253,97 @@ export const init = () => {
     const savebar = form.querySelector(SELECTORS.savebar);
     const count = form.querySelector(SELECTORS.count);
     const inputs = [...form.querySelectorAll(SELECTORS.setting)].filter((input) => !input.disabled);
-    // The rendered values, not the current ones: the switch may already have been flipped before this script ran.
+    // The rendered values, not the current ones: a control may already have been changed before this script ran.
     const initial = new Map(inputs.map((input) => [input, renderedValueOf(input)]));
-
-    FormChangeChecker.watchForm(form);
-
-    form.querySelectorAll('select[multiple][data-dixeo-setting]').forEach((select) => {
-        if (!select.disabled) {
-            getString('sitesettings_global_tutor_hide_add', 'local_dixeo')
-                .then((placeholder) => Autocomplete.enhance('#' + select.id, false, false, placeholder))
-                .catch(Notification.exception);
-        }
-    });
-
     const dependent = form.querySelector(SELECTORS.dependent);
     const master = form.querySelector(SELECTORS.master);
+    const changed = (input) => valueOf(input) !== initial.get(input);
+
+    FormChangeChecker.watchForm(form);
+    form.querySelectorAll(SELECTORS.multi).forEach(syncMulti);
 
     const refresh = async() => {
+        // A row shows only while the switch it depends on is on, and that switch's row is shown.
+        form.querySelectorAll(SELECTORS.row + '[data-requires]').forEach((row) => {
+            const parent = form.querySelector(`[data-dixeo-setting="${row.dataset.requires}"]`);
+            const parentrow = parent?.closest(SELECTORS.row);
+            row.hidden = !parent || !parent.checked || Boolean(parentrow?.hidden);
+        });
+        // Each changed row says what it was, with an Undo.
+        form.querySelectorAll(SELECTORS.row).forEach((row) => {
+            const act = row.querySelector(SELECTORS.act);
+            if (!act) {
+                return;
+            }
+            act.hidden = ![...row.querySelectorAll(SELECTORS.setting)].some((input) => initial.has(input) && changed(input));
+        });
         // Settings hidden while Dixeo is off are not saved, so they are not counted.
         const masteroff = master && !master.checked;
-        const changed = inputs
+        const total = inputs
             .filter((input) => !(masteroff && dependent && dependent.contains(input)))
-            .filter((input) => valueOf(input) !== initial.get(input)).length;
-        if (changed === 0) {
+            .filter(changed).length;
+        if (total === 0) {
             savebar.hidden = true;
             FormChangeChecker.resetFormDirtyState(form);
             return;
         }
         // Our own strings, which bold the number of changes.
-        count.innerHTML = changed === 1
+        count.innerHTML = total === 1
             ? await getString('sitesettings_pending_one', 'local_dixeo')
-            : await getString('sitesettings_pending_many', 'local_dixeo', changed);
+            : await getString('sitesettings_pending_many', 'local_dixeo', total);
         savebar.hidden = false;
     };
 
-    // The autocomplete reports its changes as jQuery events, which native listeners do not receive.
-    $(form).on('change', SELECTORS.setting, refresh);
+    form.addEventListener('change', (e) => {
+        if (e.target.matches(SELECTORS.setting)) {
+            refresh();
+        }
+    });
+    form.addEventListener('input', (e) => {
+        if (e.target.matches(SELECTORS.setting)) {
+            refresh();
+        }
+    });
+    form.addEventListener('change', (e) => {
+        const add = e.target.closest(SELECTORS.multiadd);
+        if (add && add.value !== '') {
+            const value = add.value;
+            add.value = '';
+            setMultiOption(add.closest(SELECTORS.multi), value, true);
+        }
+    });
+
+    form.addEventListener('click', (e) => {
+        const chip = e.target.closest(SELECTORS.chipremove);
+        if (chip) {
+            setMultiOption(chip.closest(SELECTORS.multi), chip.dataset.value, false);
+            return;
+        }
+        const undo = e.target.closest(SELECTORS.undo);
+        if (undo) {
+            const row = undo.closest(SELECTORS.row);
+            row.querySelectorAll(SELECTORS.setting).forEach(restore);
+            row.querySelectorAll(SELECTORS.multi).forEach(syncMulti);
+            refresh();
+            row.querySelector('input:not([type="hidden"]), select:not([hidden]), textarea')?.focus();
+            return;
+        }
+        const more = e.target.closest(SELECTORS.more);
+        if (more) {
+            const card = more.closest(SELECTORS.card);
+            const hidden = [...card.querySelectorAll(SELECTORS.morerows)];
+            hidden.forEach((element) => {
+                element.hidden = false;
+            });
+            more.closest(SELECTORS.morerow).remove();
+            hidden[0]?.querySelector('input:not([type="hidden"]), select:not([hidden]), textarea')?.focus();
+        }
+    });
 
     form.querySelector(SELECTORS.discard).addEventListener('click', () => {
-        // Reloading also resets the autocomplete chips, which do not follow their select.
-        FormChangeChecker.resetFormDirtyState(form);
-        window.location.reload();
+        inputs.forEach(restore);
+        form.querySelectorAll(SELECTORS.multi).forEach(syncMulti);
+        refresh();
     });
 
     form.addEventListener('submit', () => FormChangeChecker.markFormSubmitted(form));

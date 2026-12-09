@@ -709,6 +709,11 @@ function xmldb_local_dixeo_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026120902, 'local', 'dixeo');
     }
 
+    if ($oldversion < 2026120903) {
+        local_dixeo_store_course_switch_values();
+        upgrade_plugin_savepoint(true, 2026120903, 'local', 'dixeo');
+    }
+
     return true;
 }
 
@@ -988,5 +993,59 @@ function local_dixeo_make_global_settings_site_only(): void {
             "component = :component AND name $insql AND contextid <> :systemid",
             $params
         );
+    }
+}
+
+/**
+ * Store every course's Dixeo switch from what the course already uses, and start new courses Off.
+ *
+ * An unset course value is now Off. A course without its own value gets On when Dixeo already
+ * works there, which means an enabled file sync row or a Content Generator or Tutor block, and
+ * Off otherwise. Stored values are kept. The new-course default starts Off when it is unset, so
+ * new courses get Dixeo once the admin turns that default on. Safe to run again.
+ *
+ * @return void
+ */
+function local_dixeo_store_course_switch_values(): void {
+    global $DB;
+
+    if (get_config('local_dixeo', 'enabled_default') === false) {
+        set_config('enabled_default', '0', 'local_dixeo');
+    }
+    if (!$DB->get_manager()->table_exists('local_dixeo_setting')) {
+        return;
+    }
+
+    // A Content Generator or Tutor block marks a course where Dixeo was already in use.
+    [$blocksql, $blockparams] = $DB->get_in_or_equal(['dixeo_modulegen', 'dixeo_tutor'], SQL_PARAMS_NAMED, 'blk');
+    $sql = "SELECT ctx.id, CASE WHEN ai.id IS NOT NULL OR EXISTS (
+                       SELECT 1
+                         FROM {block_instances} bi
+                        WHERE bi.parentcontextid = ctx.id AND bi.blockname $blocksql
+                   ) THEN 1 ELSE 0 END AS inuse
+              FROM {context} ctx
+              JOIN {course} c ON c.id = ctx.instanceid
+         LEFT JOIN {local_dixeo_setting} s
+                ON s.contextid = ctx.id AND s.component = :component AND s.name = :name
+         LEFT JOIN {local_dixeo_course_ai} ai
+                ON ai.courseid = c.id AND ai.enabled = 1
+             WHERE ctx.contextlevel = :level AND c.id <> :siteid AND s.id IS NULL";
+    $params = ['component' => 'local_dixeo', 'name' => 'enabled', 'level' => CONTEXT_COURSE, 'siteid' => SITEID]
+        + $blockparams;
+
+    // Read every row first: the inserts go to the table the query joins.
+    $values = [];
+    $rs = $DB->get_recordset_sql($sql, $params);
+    foreach ($rs as $row) {
+        $values[(int) $row->id] = empty($row->inuse) ? '0' : '1';
+    }
+    $rs->close();
+
+    foreach (array_chunk($values, 500, true) as $chunk) {
+        $rows = [];
+        foreach ($chunk as $contextid => $value) {
+            $rows[] = ['contextid' => $contextid, 'component' => 'local_dixeo', 'name' => 'enabled', 'value' => $value];
+        }
+        $DB->insert_records('local_dixeo_setting', $rows);
     }
 }

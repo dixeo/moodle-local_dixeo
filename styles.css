@@ -2478,6 +2478,46 @@ body.local-dixeo-consent-locked {
     border-radius: 999px;
 }
 
+.ldx-badge[tabindex] {
+    position: relative;
+    cursor: help;
+}
+
+.ldx-tip {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 5;
+    display: none;
+    width: 250px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: #fff;
+    text-align: left;
+    white-space: normal;
+    background: #1B1F24;
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+
+.ldx-tip::before {
+    position: absolute;
+    top: -5px;
+    right: 28px;
+    width: 10px;
+    height: 10px;
+    content: "";
+    background: #1B1F24;
+    transform: rotate(45deg);
+}
+
+.ldx-badge:hover .ldx-tip,
+.ldx-badge:focus-visible .ldx-tip {
+    display: block;
+}
+
 .ldx-badge--live {
     background: #EFEBFB;
     color: #5838B0;
@@ -2519,12 +2559,27 @@ body.local-dixeo-consent-locked {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 14px 18px;
+    padding: 16px 24px;
     border-top: 1px solid #EEF0F3;
+}
+
+.ldx-subbox .ldx-row {
+    padding: 14px 18px;
 }
 
 .ldx-subbox-head + .ldx-row {
     border-top: 0;
+}
+
+.ldx-row[hidden] {
+    display: none;
+}
+
+.ldx-row-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
 }
 
 .ldx-page .ldx-row-title {
@@ -2541,6 +2596,12 @@ body.local-dixeo-consent-locked {
     gap: 24px;
 }
 
+.ldx-row--stack .ldx-row-body {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
 .ldx-page .ldx-row-desc {
     max-width: 440px;
     margin: 0;
@@ -2549,11 +2610,56 @@ body.local-dixeo-consent-locked {
     color: #59616B;
 }
 
-.ldx-page .ldx-sel {
+/* "Changed, was ..." with Undo, at the end of the title line. */
+.ldx-act {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.ldx-act[hidden] {
+    display: none;
+}
+
+.ldx-chip-pend {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #8A5300;
+    background: #FFF4DE;
+    border-radius: 6px;
+}
+
+.ldx-page .ldx-obtn {
+    padding: 4px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #1A6FD6;
+    background: #fff;
+    border: 1px solid #B9CBE6;
+    border-radius: 6px;
+}
+
+.ldx-page .ldx-obtn:hover {
+    background: #F2F7FD;
+}
+
+.ldx-badge--copy {
+    background: #E8F1FC;
+    color: #1556A8;
+}
+
+.ldx-page .ldx-sel,
+.ldx-page .ldx-field {
     flex: none;
     width: 300px;
     height: auto;
-    padding: 9px 36px 9px 12px;
+    padding: 9px 12px;
     font-size: 14px;
     color: #1B1F24;
     background-color: #fff;
@@ -2561,8 +2667,17 @@ body.local-dixeo-consent-locked {
     border-radius: 8px;
 }
 
+.ldx-page .ldx-sel {
+    padding-right: 36px;
+}
+
+.ldx-page .ldx-textarea {
+    width: 100%;
+    max-width: none;
+}
+
+/* Multiselect: chips of the chosen values and a dropdown to add one. */
 .ldx-multi {
-    position: relative;
     display: flex;
     flex: none;
     flex-wrap: wrap;
@@ -2580,71 +2695,66 @@ body.local-dixeo-consent-locked {
     box-shadow: 0 0 0 3px rgba(26, 111, 214, .18);
 }
 
-.ldx-page .ldx-multi .form-autocomplete-selection {
-    display: contents;
-}
-
-/* The autocomplete sets an inline font size and Bootstrap utility classes that use !important. */
-.ldx-page .ldx-multi .form-autocomplete-selection .badge {
-    margin: 0 !important;
+.ldx-page .ldx-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     padding: 3px 8px;
-    font-size: 12px !important;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.4;
-    color: #3B4249 !important;
-    background-color: #EEF0F3 !important;
+    color: #3B4249;
+    background: #EEF0F3;
     border: 0;
     border-radius: 6px;
 }
 
-.ldx-page .ldx-multi:not(:focus-within) .form-autocomplete-selection [data-active-selection="true"] {
-    outline: 0;
-    box-shadow: none;
-}
-
-.ldx-page .ldx-multi .form-autocomplete-selection .badge:focus {
-    outline: 2px solid #1A6FD6;
-    outline-offset: 1px;
-}
-
-.ldx-page .ldx-multi .form-autocomplete-input {
-    flex: 1 1 100px;
-    min-width: 100px;
-    margin: 0;
-}
-
-.ldx-page .ldx-multi .form-autocomplete-input input[type="text"] {
-    width: 100%;
-    height: 26px;
-    padding: 0 4px;
-    font-size: 14px;
-    background-color: transparent;
-    border: 0;
-    box-shadow: none;
-}
-
-.ldx-multi .form-autocomplete-downarrow {
+.ldx-page .ldx-chip[hidden] {
     display: none;
 }
 
-.ldx-multi .form-autocomplete-suggestions {
-    top: calc(100% + 4px);
-    left: 0;
-    width: 100%;
-    margin: 0;
+.ldx-page .ldx-chip:hover {
+    background: #E3E6EA;
 }
 
-.ldx-global--disabled .ldx-row-title,
-.ldx-global--disabled .ldx-row-desc {
-    color: #8A929C;
-}
-
-.ldx-page .ldx-sel:disabled,
-.ldx-multi select:disabled {
+.ldx-chip-x {
     color: #6B737D;
-    background-color: #F1F3F5;
-    cursor: not-allowed;
 }
+
+.ldx-page .ldx-multi-add {
+    flex: 1 1 110px;
+    min-width: 110px;
+    padding: 2px 4px;
+    font-size: 14px;
+    color: #6B737D;
+    background: transparent;
+    border: 0;
+}
+
+.ldx-page .ldx-multi-add:focus {
+    outline: 0;
+}
+
+.ldx-more-row {
+    padding: 0 24px 20px;
+}
+
+[data-region="local_dixeo-more"][hidden] {
+    display: none;
+}
+
+.ldx-page .ldx-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1A6FD6;
+    background: none;
+    border: 0;
+}
+
 
 @media (max-width: 576px) {
     .ldx-conn-credits {
@@ -2659,6 +2769,7 @@ body.local-dixeo-consent-locked {
     }
 
     .ldx-page .ldx-sel,
+    .ldx-page .ldx-field,
     .ldx-multi {
         width: 100%;
     }

@@ -454,19 +454,17 @@ final class config {
      * Write the new-course default of a retained setting on a new course.
      *
      * The Dixeo setting authorises the write, so no capability is checked. A later change to the
-     * default does not rewrite the stored value.
+     * default does not rewrite the stored value. The value is written while Dixeo is off for the
+     * course too, so the course has it when Dixeo is turned on there.
      *
      * @param string $component Frankenstyle component.
      * @param string $name Catalogue key of the retained course setting.
      * @param \context_course $context The new course.
-     * @return string|null The value written, or null when Dixeo is off for the course.
+     * @return string The value written.
      * @throws \coding_exception When the setting is not retained at course level.
      */
-    public function apply_new_course_default(string $component, string $name, \context_course $context): ?string {
+    public function apply_new_course_default(string $component, string $name, \context_course $context): string {
         $value = $this->new_course_default_value($component, $name);
-        if (!$this->enabled_for($context)) {
-            return null;
-        }
         $this->set($component, $name, $context, $value, false);
         return $value;
     }
@@ -574,6 +572,9 @@ final class config {
             return $this->recorded_layer_row($definition, $context);
         }
         if ($definition->retains_value()) {
+            if ($level === resolver::LAYER_DIXEO) {
+                return $this->retained_dixeo_layer_row($definition, $context);
+            }
             return $this->retained_layer_row($definition, $context);
         }
         $stored = $this->stored_values($definition, $context, $level);
@@ -767,6 +768,53 @@ final class config {
                             'value' => $value,
                             'stored' => $own,
                             'customised' => $own !== null && !$matches,
+                        ],
+                    ],
+                ]
+            )
+        );
+    }
+
+    /**
+     * Dixeo-level row of a retained setting: the stored Dixeo value, as {@see self::get()} reads it.
+     *
+     * The course snapshot and its retainparent apply only at a course. A stored value equal to the
+     * catalogue default is not an own value, so the row is customised only when it differs.
+     *
+     * @param definition $definition Catalogue entry.
+     * @param \context $context System context.
+     * @return array
+     */
+    private function retained_dixeo_layer_row(definition $definition, \context $context): array {
+        $default = $definition->get_default();
+        $value = $this->read_dixeo($definition) ?? $default;
+        $own = $value === $default ? null : $value;
+
+        return $this->present_row(
+            $definition,
+            $context,
+            resolver::LAYER_DIXEO,
+            $this->with_choice_fields(
+                $definition,
+                resolver::LAYER_DIXEO,
+                [
+                    'component' => $definition->get_component(),
+                    'name' => $definition->get_key(),
+                    'shortname' => $definition->get_shortname(),
+                    'type' => $definition->get_type(),
+                    'feature' => $definition->get_feature(),
+                    'plugingroup' => $definition->get_plugingroup(),
+                    'help' => $definition->get_help(),
+                    'options' => $definition->get_options(),
+                    'coremissing' => false,
+                    'value' => $value,
+                    'source' => resolver::LAYER_DIXEO,
+                    'layers' => [
+                        [
+                            'level' => resolver::LAYER_DIXEO,
+                            'value' => $value,
+                            'stored' => $own,
+                            'customised' => $own !== null,
                         ],
                     ],
                 ]
