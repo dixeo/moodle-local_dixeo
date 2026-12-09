@@ -2130,14 +2130,90 @@ body.local-dixeo-consent-locked {
 
 /* Dixeo site page (site_settings.php). */
 .ldx-page {
-    max-width: 880px;
+    display: flex;
+    gap: 40px;
+    align-items: flex-start;
+    max-width: 1140px;
     color: #1F2933;
+}
+
+.ldx-page-main {
+    flex: 1;
+    min-width: 0;
+    max-width: 880px;
+}
+
+.ldx-side {
+    position: sticky;
+    top: calc(var(--navbar-height, 60px) + 24px);
+    flex: none;
+    width: 220px;
+}
+
+.ldx-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ldx-page .ldx-nav-link {
+    display: block;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1B1F24;
+    border-radius: 8px;
+}
+
+.ldx-page .ldx-nav-link:hover {
+    text-decoration: none;
+    background: #EDEFF2;
+}
+
+.ldx-page .ldx-nav-link--current {
+    color: #1556A8;
+    background: #E8F1FC;
+    border-radius: 0 8px 8px 0;
+    box-shadow: inset 3px 0 0 #1A6FD6;
+}
+
+.ldx-page:has([data-dixeo-setting="enabled"]:not(:checked)) .ldx-nav-link--dependent {
+    display: none;
+}
+
+.ldx-section,
+.ldx-panel {
+    scroll-margin-top: calc(var(--navbar-height, 60px) + 24px);
+}
+
+@media (min-width: 992px) {
+    /* The cards start level with the first menu link, below the logo and title. */
+    .ldx-page-main {
+        padding-top: 72px;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .ldx-page {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .ldx-side {
+        position: static;
+        width: auto;
+    }
+
+    .ldx-nav {
+        display: none;
+    }
 }
 
 .ldx-page-header {
     display: flex;
     align-items: center;
     gap: 6px;
+    min-height: 48px;
     margin-bottom: 24px;
 }
 

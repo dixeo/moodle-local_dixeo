@@ -34,16 +34,31 @@
     }
 }}
 <div class="ldx-page" data-region="local_dixeo-site-settings" data-modal="{{modaljson}}">
+    {{! The logo, the title and the section menu stay on screen while the page scrolls. }}
+    <div class="ldx-side">
     <header class="ldx-page-header">
         <img class="ldx-page-logo" src="{{logourl}}" alt="" width="48" height="48">
         <h1 class="ldx-page-title">{{#str}} sitesettings_heading, local_dixeo {{/str}}</h1>
     </header>
+    <nav class="ldx-nav" aria-label="{{#str}} sitesettings_nav, local_dixeo {{/str}}" data-region="local_dixeo-nav">
+        <a href="#ldx-section-connection" class="ldx-nav-link">{{#str}} sitesettings_nav_connection, local_dixeo {{/str}}</a>
+        <a href="#ldx-section-features" class="ldx-nav-link">{{#str}} sitesettings_features, local_dixeo {{/str}}</a>
+        {{#cards}}
+        <a href="#ldx-card-{{id}}" class="ldx-nav-link ldx-nav-link--dependent">{{title}}</a>
+        {{/cards}}
+    </nav>
+    </div>
+    <div class="ldx-page-main">
 
     <form method="post" action="{{formaction}}" class="ldx-form" data-region="local_dixeo-site-settings-form" autocomplete="off">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
 
-        {{#connection}}{{> local_dixeo/site_settings_connection }}{{/connection}}
-        {{#features}}{{> local_dixeo/site_settings_features }}{{/features}}
+        <div class="ldx-section" id="ldx-section-connection" data-region="local_dixeo-section">
+            {{#connection}}{{> local_dixeo/site_settings_connection }}{{/connection}}
+        </div>
+        <div class="ldx-section" id="ldx-section-features" data-region="local_dixeo-section">
+            {{#features}}{{> local_dixeo/site_settings_features }}{{/features}}
+        </div>
         {{! Every setting below the features switch is hidden while Dixeo is off (styles.css, from the switch state). }}
         <div class="ldx-dependent" data-region="local_dixeo-dependent">
             {{#cards}}{{> local_dixeo/site_settings_card }}{{/cards}}
@@ -57,5 +72,5 @@
             </div>
         </div>
     </form>
-
+    </div>
 </div>

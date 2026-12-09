@@ -233,11 +233,98 @@ const openConnectModal = async(context) => {
 };
 
 /**
+ * The section menu: a click scrolls to its section, and the section at the top of the screen is highlighted.
+ *
+ * @param {HTMLElement} page The page region.
+ */
+const initNav = (page) => {
+    const nav = page.querySelector('[data-region="local_dixeo-nav"]');
+    if (!nav) {
+        return;
+    }
+    const links = [...nav.querySelectorAll('a[href^="#"]')];
+    const sectionOf = (link) => document.getElementById(link.getAttribute('href').slice(1));
+    const highlight = (current) => {
+        links.forEach((link) => {
+            const iscurrent = link === current;
+            link.classList.toggle('ldx-nav-link--current', iscurrent);
+            if (iscurrent) {
+                link.setAttribute('aria-current', 'true');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+    };
+    // A clicked link stays current until the user scrolls: a section near the end may never reach the top.
+    let clicked = null;
+    // The current section is the last shown one whose top has passed a line near the top of the screen.
+    // Over the last screenful of scrolling the line slides down to the bottom of the screen, so short
+    // sections at the end still become current before the page runs out.
+    const update = () => {
+        if (clicked) {
+            highlight(clicked);
+            return;
+        }
+        const scroller = document.scrollingElement;
+        const height = window.innerHeight;
+        const remaining = scroller.scrollHeight - scroller.scrollTop - height;
+        const top = Math.min(200, height / 3);
+        const line = remaining < height ? top + (height - top) * (1 - Math.max(remaining, 0) / height) : top;
+        const shown = links.filter((link) => sectionOf(link)?.offsetParent);
+        let current = shown[0];
+        shown.forEach((link) => {
+            if (sectionOf(link).getBoundingClientRect().top <= line) {
+                current = link;
+            }
+        });
+        highlight(current);
+    };
+    let pending = false;
+    const schedule = () => {
+        if (!pending) {
+            pending = true;
+            window.requestAnimationFrame(() => {
+                pending = false;
+                update();
+            });
+        }
+    };
+    nav.addEventListener('click', (e) => {
+        const link = e.target.closest('a[href^="#"]');
+        const section = link && sectionOf(link);
+        if (!section) {
+            return;
+        }
+        e.preventDefault();
+        section.scrollIntoView({behavior: 'smooth', block: 'start'});
+        clicked = link;
+        highlight(link);
+    });
+    const release = () => {
+        if (clicked) {
+            clicked = null;
+            schedule();
+        }
+    };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach((type) => {
+        document.addEventListener(type, release, {passive: true});
+    });
+    // Moodle may scroll an inner container instead of the window, so listen in the capture phase.
+    document.addEventListener('scroll', schedule, {capture: true, passive: true});
+    window.addEventListener('resize', schedule);
+    page.addEventListener('change', schedule);
+    update();
+};
+
+/**
  * Wire the page.
  */
 export const init = () => {
     const page = document.querySelector('[data-region="local_dixeo-site-settings"]');
     const modaldata = page ? JSON.parse(page.dataset.modal || '{}') : {};
+    if (page) {
+        initNav(page);
+    }
     document.addEventListener('click', (e) => {
         const button = e.target.closest('[data-action="local_dixeo-connect"]');
         if (!button) {
