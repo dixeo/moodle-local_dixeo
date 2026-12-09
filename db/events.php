@@ -52,6 +52,14 @@ $observers = [
         'priority' => 0,
     ],
 
+    // Add the Dixeo blocks to a course when Dixeo or the tutor is turned on there.
+    [
+        'eventname' => '\local_dixeo\event\setting_updated',
+        'callback' => '\local_dixeo\observer\course_blocks_observer::setting_updated',
+        'internal' => true,
+        'priority' => 0,
+    ],
+
     // Queues a sync as part of the module change when that course already has sync on.
     // Internal so the outdated status is visible before the surrounding transaction commits.
     [
