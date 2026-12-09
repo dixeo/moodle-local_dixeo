@@ -1,0 +1,44 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_dixeo/site_settings_features
+
+    The Dixeo features on/off switch.
+
+    Example context (json):
+    {
+        "enabled": true,
+        "disabled": false
+    }
+}}
+<section class="ldx-card ldx-features{{#disabled}} ldx-features--disabled{{/disabled}}">
+    <div class="ldx-features-body">
+        <label class="ldx-features-title" for="ldx-features">{{#str}} sitesettings_features, local_dixeo {{/str}}</label>
+        <p class="ldx-features-desc" id="ldx-features-desc">{{#str}} sitesettings_features_desc, local_dixeo {{/str}}</p>
+        {{#disabled}}
+        <p class="ldx-features-hint">{{#str}} sitesettings_connectfirst, local_dixeo {{/str}}</p>
+        {{/disabled}}
+    </div>
+    <div class="ldx-switch">
+        <input type="hidden" name="enabled" value="0"{{#disabled}} disabled{{/disabled}}>
+        <input type="checkbox" class="ldx-switch-input" id="ldx-features" role="switch"
+            name="enabled" data-dixeo-setting="enabled" value="1"
+            aria-describedby="ldx-features-desc"
+            {{#enabled}}checked{{/enabled}}{{#disabled}} disabled{{/disabled}}>
+        <span class="ldx-switch-track" aria-hidden="true"></span>
+    </div>
+</section>

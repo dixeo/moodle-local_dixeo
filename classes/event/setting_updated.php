@@ -78,7 +78,7 @@ class setting_updated extends \core\event\base {
         if ($this->contextlevel == CONTEXT_COURSE) {
             return new \moodle_url('/course/view.php', ['id' => $this->courseid]);
         }
-        return new \moodle_url('/admin/settings.php', ['section' => 'local_dixeo']);
+        return new \moodle_url('/local/dixeo/site_settings.php');
     }
 
     /**

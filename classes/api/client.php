@@ -67,6 +67,20 @@ class client {
     }
 
     /**
+     * A copy of this client with other timeouts, for the same URL and key.
+     *
+     * @param int $timeout Request timeout in seconds.
+     * @param int $connecttimeout Connection timeout in seconds.
+     * @return static
+     */
+    public function with_timeouts(int $timeout, int $connecttimeout): static {
+        $copy = clone $this;
+        $copy->timeout = $timeout;
+        $copy->connecttimeout = $connecttimeout;
+        return $copy;
+    }
+
+    /**
      * Send a POST request to the API.
      *
      * @param string $endpoint The API endpoint (e.g., '/v1/modules/generate').

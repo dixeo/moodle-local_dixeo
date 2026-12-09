@@ -25,8 +25,21 @@
 
 defined('MOODLE_INTERNAL') || die();
 if ($hassiteconfig) {
-    // Create settings page.
-    $settings = new admin_settingpage('local_dixeo', get_string('pluginname', 'local_dixeo'));
+    // The Dixeo site page, an external page: admin/settings.php?section=local_dixeo does not open it, link to its URL.
+    $ADMIN->add('localplugins', new admin_externalpage(
+        'local_dixeo',
+        get_string('pluginname', 'local_dixeo'),
+        new moodle_url('/local/dixeo/site_settings.php'),
+        'moodle/site:config'
+    ));
+
+    // Hidden settings page that registers the stored admin settings. The site page above is the visible entry.
+    $settings = new admin_settingpage(
+        'local_dixeo_legacy',
+        get_string('pluginname', 'local_dixeo'),
+        'moodle/site:config',
+        true
+    );
 
     // Opens the Dixeo-layer settings modal. This page keeps its own stored admin controls.
     \local_dixeo\admin_setting_modal_open::add($settings, 'local_dixeo');

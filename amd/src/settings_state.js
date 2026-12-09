@@ -31,7 +31,7 @@ define([], function() {
      */
     const shortnameUrl = function(setting, wwwroot) {
         if (setting.component === 'local_dixeo' && setting.name === 'enabled') {
-            return wwwroot + '/admin/settings.php?section=local_dixeo#id_s_local_dixeo_enabled';
+            return wwwroot + '/local/dixeo/site_settings.php#ldx-section-features';
         }
         return '';
     };

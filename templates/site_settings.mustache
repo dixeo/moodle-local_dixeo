@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_dixeo/site_settings
+
+    The Dixeo site page.
+
+    Example context (json):
+    {
+        "logourl": "https://example.com/local/dixeo/pix/dixeo.svg",
+        "formaction": "https://example.com/local/dixeo/site_settings.php",
+        "sesskey": "abc123",
+        "connection": {
+            "state": "connected", "isconnected": true, "isnotconnected": false, "isnocredits": false,
+            "host": "api.dixeo.com", "showcredits": true, "credits": "84,523", "reporturl": null
+        },
+        "features": {"uniqid": "real", "enabled": true, "disabled": false, "preview": false},
+        "modaljson": "{}"
+    }
+}}
+<div class="ldx-page" data-region="local_dixeo-site-settings" data-modal="{{modaljson}}">
+    <header class="ldx-page-header">
+        <img class="ldx-page-logo" src="{{logourl}}" alt="" width="48" height="48">
+        <h1 class="ldx-page-title">{{#str}} sitesettings_heading, local_dixeo {{/str}}</h1>
+    </header>
+
+    <form method="post" action="{{formaction}}" class="ldx-form" data-region="local_dixeo-site-settings-form">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+
+        {{#connection}}{{> local_dixeo/site_settings_connection }}{{/connection}}
+        {{#features}}{{> local_dixeo/site_settings_features }}{{/features}}
+
+        <div class="ldx-savebar" data-region="local_dixeo-savebar" hidden>
+            <span class="ldx-savebar-text" data-region="local_dixeo-savebar-count" aria-live="polite"></span>
+            <div class="ldx-savebar-actions">
+                <button type="button" class="btn btn-link" data-action="local_dixeo-discard">{{#str}} sitesettings_discard, local_dixeo {{/str}}</button>
+                <button type="submit" class="btn btn-primary">{{#str}} savechanges {{/str}}</button>
+            </div>
+        </div>
+    </form>
+
+</div>

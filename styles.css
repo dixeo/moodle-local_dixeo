@@ -1929,3 +1929,487 @@ body.local-dixeo-consent-locked {
         width: 100%;
     }
 }
+
+/* Dixeo site page: Connect to Dixeo modal. */
+.ldx-connmodal {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ldx-modal .modal-dialog {
+    max-width: 440px;
+}
+
+.ldx-modal .modal-content {
+    overflow: hidden;
+    background: #fff;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
+}
+
+.ldx-modal .modal-header {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 22px 0;
+    border-bottom: 0;
+}
+
+.ldx-modal .modal-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    line-height: 1.3;
+    color: #1B1F24;
+}
+
+.ldx-modal .ldx-modal-intro {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #6B737D;
+}
+
+.ldx-modal .modal-header .close,
+.ldx-modal .modal-header .btn-close {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin: 0 0 0 auto;
+    padding: 0;
+    font-size: 16px;
+    color: #59616B;
+    background-color: #F1F3F5;
+    border-radius: 8px;
+    opacity: 1;
+}
+
+.ldx-modal .modal-header .btn-close {
+    background-size: 10px;
+}
+
+.ldx-modal .modal-body {
+    padding: 16px 22px 20px;
+}
+
+.ldx-modal .modal-footer {
+    gap: 10px;
+    padding: 14px 22px;
+    background: #FAFBFC;
+    border-top: 1px solid #EEF0F3;
+}
+
+.ldx-modal .modal-footer > * {
+    margin: 0;
+}
+
+.ldx-modal .modal-footer .btn {
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    border-radius: 8px;
+}
+
+.ldx-modal .modal-footer .btn-secondary {
+    color: #1B1F24;
+    background: #fff;
+    border: 1px solid #D5D9DF;
+}
+
+.ldx-modal .modal-footer .btn-secondary:hover {
+    background: #F6F7F9;
+}
+
+.ldx-modal .modal-footer .btn-primary {
+    color: #fff;
+    background: #1A6FD6;
+    border: 1px solid #1A6FD6;
+}
+
+.ldx-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ldx-field label {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1B1F24;
+}
+
+.ldx-field .form-control {
+    padding: 10px 12px;
+    color: #1B1F24;
+    background-color: #fff;
+    font-size: 14px;
+    border: 1px solid #D5D9DF;
+    border-radius: 8px;
+}
+
+.ldx-field .form-control:focus {
+    border-color: #1A6FD6;
+    box-shadow: 0 0 0 3px #E3EEFB;
+}
+
+.ldx-field .form-control.is-invalid {
+    border-color: #D14343;
+    box-shadow: 0 0 0 3px #FBE3E3;
+}
+
+.ldx-field .form-control.ldx-keyinput::placeholder {
+    color: #1B1F24;
+    opacity: 1;
+}
+
+.ldx-hint {
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: #6B737D;
+}
+
+.ldx-optional {
+    margin-left: 4px;
+}
+
+.ldx-msg {
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.45;
+    border: 1px solid transparent;
+    border-radius: 10px;
+}
+
+.ldx-msg[hidden] {
+    display: none;
+}
+
+.ldx-msg svg {
+    flex: none;
+    margin-top: 1px;
+}
+
+.ldx-msg ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+
+.ldx-msg ul + div {
+    margin-top: 6px;
+}
+
+.ldx-msg--ok {
+    color: #17663A;
+    background: #EEF8F1;
+    border-color: #BFE3CD;
+}
+
+.ldx-msg--bad {
+    color: #9B2C2C;
+    background: #FDF0F0;
+    border-color: #F2C7C7;
+}
+
+.ldx-msg--warn {
+    color: #6B4400;
+    background: #FFF8EB;
+    border-color: #F1D9A6;
+}
+
+.ldx-connmodal-report {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Dixeo site page (site_settings.php). */
+.ldx-page {
+    max-width: 880px;
+    color: #1F2933;
+}
+
+.ldx-page-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 24px;
+}
+
+.ldx-page-logo {
+    width: 48px;
+    height: 48px;
+}
+
+.ldx-page .ldx-page-title {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.2;
+}
+
+.ldx-card {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 22px 24px;
+    margin-bottom: 16px;
+    background: #fff;
+    border: 1px solid #E3E6EA;
+    border-radius: 14px;
+}
+
+.ldx-conn {
+    flex-wrap: wrap;
+}
+
+.ldx-conn-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+}
+
+.ldx-conn-body {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.ldx-features-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ldx-page .ldx-conn-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: #1B1F24;
+}
+
+.ldx-page .ldx-conn-desc {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #59616B;
+}
+
+.ldx-features-desc {
+    margin: 0;
+    color: #59616B;
+}
+
+.ldx-conn-credits {
+    padding: 0 24px;
+    border-left: 1px solid #DDE7E0;
+}
+
+.ldx-page .ldx-conn-credits-label {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: #59616B;
+}
+
+.ldx-page .ldx-conn-credits-value {
+    margin: 2px 0 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    line-height: 1.25;
+    color: #1B1F24;
+}
+
+.ldx-page .ldx-conn-report {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #17663A;
+    text-decoration: underline;
+}
+
+.ldx-page .ldx-btn {
+    flex: none;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #1B1F24;
+    background: #fff;
+    border: 1px solid #D5D9DF;
+    border-radius: 8px;
+}
+
+.ldx-page .ldx-btn:hover {
+    background: #F6F7F9;
+}
+
+.ldx-conn--connected {
+    background: #EEF8F1;
+    border-color: #BFE3CD;
+}
+
+.ldx-conn--connected .ldx-conn-icon {
+    background: #D7EFDF;
+    color: #1F8A4C;
+}
+
+.ldx-conn--notconnected {
+    background: #FFF8EB;
+    border-color: #F1D9A6;
+}
+
+.ldx-conn--notconnected .ldx-conn-icon {
+    width: 44px;
+    height: 44px;
+    background: #FCEBC7;
+    color: #9A5B00;
+}
+
+.ldx-conn--nocredits {
+    background: #FDF1F1;
+    border-color: #F0C2C2;
+}
+
+.ldx-conn--nocredits .ldx-conn-icon {
+    background: #F8DADA;
+    color: #C23B3B;
+}
+
+.ldx-conn--nocredits .ldx-conn-credits {
+    border-left-color: #EBD3D3;
+}
+
+.ldx-page .ldx-conn--nocredits .ldx-conn-credits-value,
+.ldx-page .ldx-conn--nocredits .ldx-conn-report {
+    color: #A12E2E;
+}
+
+.ldx-features {
+    align-items: center;
+}
+
+.ldx-features-title {
+    display: block;
+    margin: 0 0 2px;
+    font-weight: 600;
+}
+
+.ldx-features-hint {
+    margin: 6px 0 0;
+    color: #8A5300;
+}
+
+.ldx-switch {
+    position: relative;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 26px;
+}
+
+.ldx-switch-input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.ldx-switch-track {
+    position: absolute;
+    inset: 0;
+    background: #C9CED6;
+    border-radius: 13px;
+    transition: background-color 0.15s ease;
+}
+
+.ldx-switch-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.15s ease;
+}
+
+.ldx-switch-input:checked + .ldx-switch-track {
+    background: #1A6FD6;
+}
+
+.ldx-switch-input:checked + .ldx-switch-track::after {
+    transform: translateX(18px);
+}
+
+.ldx-switch-input:focus-visible + .ldx-switch-track {
+    outline: 2px solid #1A6FD6;
+    outline-offset: 2px;
+}
+
+.ldx-switch-input:disabled {
+    cursor: not-allowed;
+}
+
+.ldx-switch-input:disabled + .ldx-switch-track {
+    opacity: 0.5;
+}
+
+.ldx-features--disabled .ldx-features-title,
+.ldx-features--disabled .ldx-features-desc {
+    color: #9AA5B1;
+}
+
+.ldx-savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    margin-top: 8px;
+    background: #fff;
+    border: 1px solid #E3E6EA;
+    border-radius: 14px;
+    box-shadow: 0 -4px 16px rgba(31, 41, 51, 0.08);
+}
+
+.ldx-savebar[hidden] {
+    display: none;
+}
+
+.ldx-savebar-text {
+    font-weight: 600;
+}
+
+.ldx-savebar-actions {
+    display: flex;
+    gap: 8px;
+}
+
+@media (max-width: 576px) {
+    .ldx-conn-credits {
+        padding: 0;
+        border-left: 0;
+    }
+}

@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_dixeo/site_settings_connect_modal
+
+    Body of the Connect to Dixeo modal on the site page.
+
+    Example context (json):
+    {
+        "connected": true,
+        "url": "https://api.dixeo.com",
+        "maskedkey": "*************3f9a",
+        "namespace": "default",
+        "credits": "84,523",
+        "reporturl": "https://example.com/local/dixeo/credit_report.php",
+        "synccourses": 21,
+        "onesynccourse": false
+    }
+}}
+<div class="ldx-connmodal" data-region="local_dixeo-connmodal">
+    <div class="ldx-msg ldx-msg--bad" data-region="local_dixeo-conn-error" role="alert" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/></svg>
+        <div data-region="local_dixeo-conn-error-text"></div>
+    </div>
+
+    {{#connected}}
+    <div class="ldx-msg ldx-msg--ok">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <div><strong>{{#str}} sitesettings_conn_ok, local_dixeo {{/str}}</strong><br>{{#str}} sitesettings_conn_ok_credits, local_dixeo, {{credits}} {{/str}}</div>
+    </div>
+    {{/connected}}
+
+    <div class="ldx-field">
+        <label for="ldx-conn-url">{{#str}} sitesettings_conn_url, local_dixeo {{/str}}</label>
+        <input type="url" class="form-control" id="ldx-conn-url" name="url" value="{{url}}" data-initial="{{url}}"
+            aria-describedby="ldx-conn-url-hint" autocomplete="off" spellcheck="false">
+        <span class="ldx-hint" id="ldx-conn-url-hint">{{#str}} sitesettings_conn_url_hint, local_dixeo {{/str}}</span>
+    </div>
+
+    <div class="ldx-field">
+        <label for="ldx-conn-key">{{#str}} sitesettings_conn_key, local_dixeo {{/str}}</label>
+        <input type="password" class="form-control ldx-keyinput" id="ldx-conn-key" name="apikey" value="" data-initial=""
+            placeholder="{{maskedkey}}" autocomplete="new-password" spellcheck="false">
+    </div>
+
+    <div class="ldx-field">
+        <label for="ldx-conn-namespace">{{#str}} sitesettings_conn_namespace, local_dixeo {{/str}}
+            <span class="ldx-hint ldx-optional">{{#str}} sitesettings_conn_optional, local_dixeo {{/str}}</span></label>
+        <input type="text" class="form-control" id="ldx-conn-namespace" name="namespace" value="{{namespace}}" data-initial="{{namespace}}"
+            aria-describedby="ldx-conn-namespace-hint" autocomplete="off" spellcheck="false">
+        <span class="ldx-hint" id="ldx-conn-namespace-hint">{{#str}} sitesettings_conn_namespace_hint, local_dixeo {{/str}}</span>
+    </div>
+
+    {{#connected}}
+    <div class="ldx-msg ldx-msg--warn" data-region="local_dixeo-conn-warning" role="status" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+        <div>{{#str}} sitesettings_conn_warning, local_dixeo {{/str}}
+            <ul>
+                <li>{{#onesynccourse}}{{#str}} sitesettings_conn_warning_file, local_dixeo {{/str}}{{/onesynccourse}}{{^onesynccourse}}{{#str}} sitesettings_conn_warning_files, local_dixeo, {{synccourses}} {{/str}}{{/onesynccourse}}</li>
+                <li>{{#str}} sitesettings_conn_warning_tutor, local_dixeo, {{namespace}} {{/str}}</li>
+            </ul>
+            <div>{{#str}} sitesettings_conn_warning_kept, local_dixeo, {{namespace}} {{/str}}</div>
+        </div>
+    </div>
+    {{#reporturl}}
+    <a class="ldx-connmodal-report" href="{{reporturl}}">{{#str}} sitesettings_viewusage, local_dixeo {{/str}}</a>
+    {{/reporturl}}
+    {{/connected}}
+</div>

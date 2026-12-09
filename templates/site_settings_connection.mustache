@@ -1,0 +1,72 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_dixeo/site_settings_connection
+
+    Connection card on the Dixeo site page.
+
+    Example context (json):
+    {
+        "state": "connected",
+        "isconnected": true,
+        "isnotconnected": false,
+        "isnocredits": false,
+        "host": "api.dixeo.com",
+        "showcredits": true,
+        "credits": "84,523",
+        "hascredits": true,
+        "reporturl": "https://example.com/local/dixeo/credit_report.php"
+    }
+}}
+<section class="ldx-card ldx-conn ldx-conn--{{state}}" aria-labelledby="ldx-conn-title-{{state}}">
+    <div class="ldx-conn-icon" aria-hidden="true">
+        {{#isconnected}}
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        {{/isconnected}}
+        {{#isnotconnected}}
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 7h3a5 5 0 0 1 0 10h-3M9 17H6A5 5 0 0 1 6 7h3"/><path d="M3 3l18 18"/></svg>
+        {{/isnotconnected}}
+        {{#isnocredits}}
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+        {{/isnocredits}}
+    </div>
+    <div class="ldx-conn-body">
+        <h2 class="ldx-conn-title" id="ldx-conn-title-{{state}}">
+            {{#isconnected}}{{#str}} sitesettings_connected, local_dixeo {{/str}}{{/isconnected}}
+            {{#isnotconnected}}{{#str}} sitesettings_notconnected, local_dixeo {{/str}}{{/isnotconnected}}
+            {{#isnocredits}}{{#str}} sitesettings_nocredits, local_dixeo {{/str}}{{/isnocredits}}
+        </h2>
+        <p class="ldx-conn-desc">
+            {{#isconnected}}{{host}}{{/isconnected}}
+            {{#isnotconnected}}{{#str}} sitesettings_notconnected_desc, local_dixeo {{/str}}{{/isnotconnected}}
+            {{#isnocredits}}{{#str}} sitesettings_nocredits_desc, local_dixeo {{/str}}{{/isnocredits}}
+        </p>
+    </div>
+    {{#showcredits}}
+    <div class="ldx-conn-credits">
+        <p class="ldx-conn-credits-label">{{#str}} sitesettings_credits, local_dixeo {{/str}}</p>
+        <p class="ldx-conn-credits-value">{{#hascredits}}{{credits}}{{/hascredits}}{{^hascredits}}{{#str}} sitesettings_creditsunavailable, local_dixeo {{/str}}{{/hascredits}}</p>
+        {{#reporturl}}
+        <a class="ldx-conn-report" href="{{reporturl}}">{{#str}} sitesettings_viewusage, local_dixeo {{/str}}</a>
+        {{/reporturl}}
+    </div>
+    {{/showcredits}}
+    <button type="button" class="btn ldx-btn ldx-conn-action" data-action="local_dixeo-connect">
+        {{#isnotconnected}}{{#str}} sitesettings_connect, local_dixeo {{/str}}{{/isnotconnected}}
+        {{^isnotconnected}}{{#str}} sitesettings_manage, local_dixeo {{/str}}{{/isnotconnected}}
+    </button>
+</section>

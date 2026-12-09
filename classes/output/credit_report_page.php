@@ -67,7 +67,7 @@ class credit_report_page implements renderable, templatable {
             return [
                 'configured' => false,
                 'error' => get_string('api_key_not_configured', 'local_dixeo'),
-                'settingsurl' => (new \moodle_url('/admin/settings.php', ['section' => 'local_dixeo']))->out(false),
+                'settingsurl' => (new \moodle_url('/local/dixeo/site_settings.php'))->out(false),
             ];
         }
 

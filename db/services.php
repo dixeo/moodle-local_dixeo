@@ -147,6 +147,15 @@ $functions = [
         'capabilities' => '',
     ],
 
+    // Test the Dixeo URL and API key, and save them when Dixeo accepts them.
+    'local_dixeo_test_connection' => [
+        'classname' => 'local_dixeo\\external\\test_connection',
+        'description' => 'Test the Dixeo connection and save it when it works',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'moodle/site:config',
+    ],
+
     // Read the current user's Dixeo preferences.
     'local_dixeo_get_preferences' => [
         'classname' => 'local_dixeo\external\get_preferences',
