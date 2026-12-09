@@ -21,9 +21,10 @@ use local_dixeo\external\service_factory;
 /**
  * Dixeo section on the course edit form.
  *
- * An existing course gets the Dixeo header and the button that opens the Dixeo settings modal,
- * where the course settings are changed. The new-course form gets nothing; a new course takes its
- * values from the Dixeo defaults when it is created. Nothing is added when the Dixeo layer is off.
+ * Every course form gets the Dixeo header and the "Enable Dixeo" switch, which starts from the course's
+ * value, or from the new-course default on a new course, and is saved with the form. An existing course
+ * also gets the button that opens the Dixeo settings modal; it is active while the switch is on, saved
+ * or not. Nothing is added when the Dixeo layer is off.
  *
  * @package    local_dixeo
  * @copyright  2026 Dixeo
@@ -36,26 +37,35 @@ class course_edit_form {
     /** @var string Button that opens the Dixeo settings modal. */
     public const OPEN_BUTTON = 'local_dixeo_settings_open';
 
+    /** @var string The course's "Enable Dixeo" switch. */
+    public const ENABLED = 'local_dixeo_enabled';
+
     /**
-     * Add the Dixeo header and the settings button for an existing course.
+     * Add the Dixeo header and the "Enable Dixeo" switch, and the settings button for an existing course.
      *
-     * Nothing is added for a new course or when the Dixeo layer is off.
+     * Nothing is added when the Dixeo layer is off.
      *
      * @param \core_course\hook\after_form_definition $hook Course form definition hook.
      */
     public static function definition(\core_course\hook\after_form_definition $hook): void {
         global $OUTPUT, $PAGE;
 
-        if (!service_factory::get_settings_config()->enabled_for(\context_system::instance())) {
+        $config = service_factory::get_settings_config();
+        if (!$config->enabled_for(\context_system::instance())) {
             return;
         }
         $courseid = (int) ($hook->formwrapper->get_course()->id ?? 0);
+
+        $mform = $hook->mform;
+        $mform->addElement('header', self::HEADER, get_string('settings_category', 'local_dixeo'));
+        $mform->addElement('advcheckbox', self::ENABLED, get_string('sitesettings_courses_enabled', 'local_dixeo'));
+        $mform->setDefault(self::ENABLED, $courseid > 0
+            ? $config->get('local_dixeo', 'enabled', \context_course::instance($courseid))->get_value()
+            : $config->new_course_default_value('local_dixeo', 'enabled'));
         if ($courseid <= 0) {
             return;
         }
 
-        $mform = $hook->mform;
-        $mform->addElement('header', self::HEADER, get_string('settings_category', 'local_dixeo'));
         $logo = \html_writer::img($OUTPUT->image_url('dixeo-white', 'local_dixeo'), '', [
             'class' => 'local-dixeo-settings-logo',
             'alt' => '',
@@ -68,7 +78,31 @@ class course_edit_form {
             'type' => 'button',
             'parentclass' => 'local-dixeo-settings-open',
         ], ['customclassoverride' => 'btn-primary']);
+        $mform->disabledIf(self::OPEN_BUTTON, self::ENABLED, 'notchecked');
         $PAGE->requires->js_call_amd('local_dixeo/settings_modal', 'init');
+    }
+
+    /**
+     * Save the "Enable Dixeo" switch with the course form.
+     *
+     * A new course already holds the new-course default, copied when it was created; the switch then
+     * replaces it. Courses created without this form send no switch and keep their default.
+     *
+     * @param \core_course\hook\after_form_submission $hook Course form submission hook.
+     */
+    public static function submission(\core_course\hook\after_form_submission $hook): void {
+        $data = $hook->get_data();
+        if (!property_exists($data, self::ENABLED) || empty($data->id)) {
+            return;
+        }
+        $config = service_factory::get_settings_config();
+        if (!$config->enabled_for(\context_system::instance())) {
+            return;
+        }
+        // The course form itself is the permission check: editing needs moodle/course:update and
+        // creating needs moodle/course:create, which the creator may hold without the first one.
+        $config->set('local_dixeo', 'enabled', \context_course::instance((int) $data->id),
+            empty($data->{self::ENABLED}) ? '0' : '1', false);
     }
 
     /**

@@ -28,7 +28,7 @@
         "hastabs": true,
         "tabs": [
             {"id": "filesync", "label": "File Sync", "iconfilesync": true, "current": true, "filesync": true,
-             "cansync": true, "rows": []},
+             "cansync": true, "filesyncon": true, "rows": []},
             {"id": "tutor", "label": "Tutor", "icontutor": true, "current": false, "filesync": false,
              "cansync": false, "rows": []}
         ]
@@ -64,7 +64,7 @@
                 <span class="ldx-cm-status-icon" data-region="local_dixeo-cm-status-icon" aria-hidden="true"></span>
                 <span class="ldx-cm-status-text" data-region="local_dixeo-cm-status-text" aria-live="polite"></span>
                 {{#cansync}}
-                <button type="button" class="ldx-obtn" data-action="local_dixeo-cm-syncnow">{{#str}} coursesettings_syncnow, local_dixeo {{/str}}</button>
+                <button type="button" class="ldx-obtn" data-action="local_dixeo-cm-syncnow"{{^filesyncon}} disabled{{/filesyncon}}>{{#str}} coursesettings_syncnow, local_dixeo {{/str}}</button>
                 {{/cansync}}
             </div>
             {{#cansync}}

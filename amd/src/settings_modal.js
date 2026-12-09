@@ -74,6 +74,18 @@ define([
     let paintingCategories = false;
 
     /**
+     * State of the course form's "Enable Dixeo" switch around a settings button, or null outside that form.
+     *
+     * @param {HTMLElement} button
+     * @returns {boolean|null}
+     */
+    const formEnabled = function(button) {
+        const form = button.closest('form');
+        const input = form ? form.querySelector('input[type="checkbox"][name="local_dixeo_enabled"]') : null;
+        return input ? input.checked : null;
+    };
+
+    /**
      * Course name currently typed on the edit form.
      *
      * @param {HTMLElement} button
@@ -2494,6 +2506,9 @@ define([
         });
     };
 
+    /** @type {Promise|null} The course settings modal being loaded, so repeated clicks open it once. */
+    let courseOpening = null;
+
     /**
      * Open the settings shell. An explicit data-initial wins. A course with no initial opens on Status.
      * Moodle's modal traps focus.
@@ -2510,7 +2525,10 @@ define([
         const name = activity ? (button.dataset.courseName || '') : courseName(button);
         // A saved course opens the course settings modal. Assignments, Preferences and unsaved courses stay here.
         if (!activity && button.dataset.courseid && button.dataset.contextid && button.dataset.preferencesonly !== '1') {
-            return new Promise(function(resolve, reject) {
+            if (courseOpening) {
+                return courseOpening;
+            }
+            courseOpening = new Promise(function(resolve, reject) {
                 require(['local_dixeo/course_settings'], function(CourseSettings) {
                     CourseSettings.open({
                         contextid: Number(button.dataset.contextid),
@@ -2518,9 +2536,13 @@ define([
                         coursename: name,
                         tab: (button.dataset.initial || '') === 'feature:tutor' ? 'tutor' : 'filesync',
                         reload: !button.closest('form'),
-                    }).then(resolve).catch(Notification.exception);
+                        formenabled: formEnabled(button),
+                    }).catch(connection.exception).then(resolve).catch(reject);
                 }, reject);
+            }).finally(function() {
+                courseOpening = null;
             });
+            return courseOpening;
         }
         const requests = [{key: 'settings_modal_title', component: 'local_dixeo'}];
         if (activity) {

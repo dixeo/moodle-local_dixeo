@@ -83,8 +83,10 @@ class course_settings_modal implements renderable, templatable {
 
         $tabs = [];
         if ($filesync) {
+            // Sync now starts disabled while File Sync is off; the modal keeps it in step with the switch.
             $tabs[] = ['id' => 'filesync', 'iconfilesync' => true, 'rows' => $filesync, 'filesync' => true,
-                'cansync' => $cansync, 'label' => get_string('sitesettings_global_filesync', 'local_dixeo')];
+                'cansync' => $cansync, 'filesyncon' => !empty($filesync[0]['checked']),
+                'label' => get_string('sitesettings_global_filesync', 'local_dixeo')];
         }
         if ($tutor) {
             $tabs[] = ['id' => 'tutor', 'icontutor' => true, 'rows' => $tutor, 'filesync' => false,
