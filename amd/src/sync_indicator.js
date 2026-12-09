@@ -81,12 +81,10 @@ const toNumber = (value, fallback = 0) => hasNumber(value) ? Number(value) : fal
  * @param {number} courseid The course ID.
  * @param {string} status Initial status.
  * @param {boolean} enabled Whether sync is enabled.
- * @param {number} filesTotal Total number of files.
- * @param {number} filesCompleted Files synced so far.
  * @param {string} [placement] coursetitle moves the pill to the heading. footer moves it into the page footer.
  * @param {number} [filesSkipped] Files the last sync left out.
  */
-const init = (courseid, status, enabled, filesTotal, filesCompleted, placement, filesSkipped) => {
+const init = (courseid, status, enabled, placement, filesSkipped) => {
     courseId = courseid;
     currentStatus = status;
     isEnabled = enabled;
@@ -98,8 +96,6 @@ const init = (courseid, status, enabled, filesTotal, filesCompleted, placement, 
     } else {
         relocateToTitle();
     }
-
-    updateBadgeCount(filesCompleted, filesTotal);
 
     setupEventListeners();
 
@@ -287,6 +283,15 @@ const setupEventListeners = () => {
         }
     });
 
+    // The course settings modal asks the pill for a fresh status instead of polling itself.
+    // The answer arrives as local_dixeo_syncstatus_updated.
+    document.addEventListener('local_dixeo_syncstatus_request', (event) => {
+        const detail = event.detail || {};
+        if (Number(detail.courseid) === Number(courseId)) {
+            pollNow();
+        }
+    });
+
     // Listen for course content changes (module add/update/delete in editor).
     // Debounce to avoid excessive polling on rapid state changes.
     let stateChangeTimer = null;
@@ -406,6 +411,18 @@ const pollStatus = () => {
 };
 
 /**
+ * Counts from the file list, the same list the course modal's status line and file list use.
+ *
+ * @param {Object[]} files Entries of the sync status files.
+ * @returns {{synced: number, problems: number, total: number}}
+ */
+const countFiles = (files) => ({
+    synced: files.filter((file) => file.state === 'synced').length,
+    problems: files.filter((file) => file.state === 'problem').length,
+    total: files.length,
+});
+
+/**
  * Update internal state from status response.
  *
  * @param {Object} status The status object.
@@ -413,7 +430,7 @@ const pollStatus = () => {
 const updateFromStatus = (status) => {
     currentStatus = status.status;
     isEnabled = status.enabled === true || status.enabled === 1 || status.enabled === '1';
-    skippedCount = toNumber(status.filesskipped);
+    skippedCount = Array.isArray(status.files) ? countFiles(status.files).problems : toNumber(status.filesskipped);
 
     updateIndicatorUI(status);
     document.dispatchEvent(new CustomEvent('local_dixeo_syncstatus_updated', {
@@ -474,8 +491,9 @@ const updateIndicatorUI = (status = null) => {
         button.setAttribute('aria-label', text);
     }
 
-    if (status) {
-        updateBadgeCount(status.filescompleted, status.filestotal);
+    if (status && Array.isArray(status.files)) {
+        const counts = countFiles(status.files);
+        updateBadgeCount(counts.synced, counts.total);
     }
 };
 

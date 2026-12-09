@@ -17,8 +17,9 @@
 /**
  * Hook callback for injecting the sync indicator into pages.
  *
- * Injects the file sync pill into course pages where file sync is on, for users with the
- * appropriate capability. The pill opens the Dixeo settings modal on the Status tab.
+ * Injects the file sync pill into course pages where Dixeo is on, for users with the
+ * appropriate capability. With file sync off the pill shows its paused state. The pill
+ * opens the Dixeo settings modal on the Status tab.
  *
  * @package    local_dixeo
  * @copyright  2025 Edunao SAS (contact@edunao.com)
@@ -73,10 +74,9 @@ class sync_indicator_injector {
     }
 
     /**
-     * Inject the pill for one placement while file sync is on for the course.
+     * Inject the pill for one placement where Dixeo is on in the course.
      *
-     * Hidden courses get no pill. The other placement is skipped. A pill already open when sync
-     * is turned off shows its paused state until the next page load, which renders none.
+     * The other placement is skipped. With file sync off the pill shows its paused state.
      *
      * @param before_standard_top_of_body_html_generation|before_footer_html_generation $hook The hook instance.
      * @param string $placement coursetitle or footer.
@@ -115,9 +115,6 @@ class sync_indicator_injector {
         }
 
         $status = service_factory::get_file_sync_service()->get_status($COURSE->id);
-        if (empty($status->enabled)) {
-            return;
-        }
 
         $canmanagesync = has_capability('local/dixeo:syncfiles', $context);
 
@@ -139,8 +136,6 @@ class sync_indicator_injector {
             $COURSE->id,
             $status->status,
             $status->enabled,
-            $status->filestotal,
-            $status->filescompleted,
             $placement,
             $status->filesskipped,
         ]);
@@ -167,38 +162,13 @@ class sync_indicator_injector {
             'canmanagesync' => $canmanagesync,
             'statusclass' => $statusclass,
             'tooltip' => self::get_tooltip($status),
-            'badgelabel' => self::format_badge_label($status->status, $status->filescompleted, $status->filestotal),
+            // The count comes from the file list on the first poll, so it always agrees with the course modal.
+            'badgelabel' => null,
         ];
 
         return $context;
     }
 
-    /**
-     * Format the badge label shown on the closed pill.
-     *
-     * Hidden when synchronized, and when the course has no files to count.
-     *
-     * @param string|null $statusvalue Current sync status.
-     * @param int|null $filescompleted Files synced so far.
-     * @param int|null $filestotal Total files expected.
-     * @return string|null Label, or null when the badge should be hidden.
-     */
-    private static function format_badge_label(?string $statusvalue, ?int $filescompleted, ?int $filestotal): ?string {
-        if ($statusvalue === 'synchronized') {
-            return null;
-        }
-
-        if ($filestotal === null || $filestotal <= 0) {
-            return null;
-        }
-
-        $done = (int) ($filescompleted ?? 0);
-        if ($done >= $filestotal) {
-            return (string) $filestotal;
-        }
-
-        return $done . ' / ' . $filestotal;
-    }
 
     /**
      * Whether the course is synchronized but the last sync left files out.
