@@ -16,6 +16,9 @@
 /**
  * Course settings modal: the Dixeo switch, and the File Sync and Tutor tabs of one course.
  *
+ * The File Sync status line opens the course's file list in the same modal. Back to settings returns,
+ * with unsaved changes kept.
+ *
  * @module     local_dixeo/course_settings
  * @copyright  2026 Edunao SAS (contact@edunao.com)
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -29,6 +32,7 @@ import Templates from 'core/templates';
 import {add as addToast} from 'core/toast';
 import {getString, getStrings} from 'core/str';
 import * as UserDate from 'core/user_date';
+import {confirm, style} from 'local_dixeo/dialog';
 import {SELECTORS as ROW, bindControls, refreshRows, renderedValueOf, valueOf} from 'local_dixeo/setting_controls';
 
 const SELECTORS = {
@@ -41,6 +45,9 @@ const SELECTORS = {
     status: '[data-region="local_dixeo-cm-status"]',
     statusicon: '[data-region="local_dixeo-cm-status-icon"]',
     statustext: '[data-region="local_dixeo-cm-status-text"]',
+    filesopen: '[data-action="local_dixeo-cm-files"]',
+    files: '[data-region="local_dixeo-cm-files"]',
+    back: '[data-action="local_dixeo-cm-back"]',
     syncnow: '[data-action="local_dixeo-cm-syncnow"]',
     deleterow: '[data-region="local_dixeo-cm-delete"]',
     deletelink: '[data-action="local_dixeo-cm-delete"]',
@@ -95,15 +102,102 @@ const countFiles = (status) => {
 };
 
 /**
+ * Group of one file in the file list.
+ *
+ * @param {Object} file Entry of the sync status files.
+ * @returns {string} errors, syncing, ignored or synced.
+ */
+const groupOf = (file) => {
+    if (file.state === 'synced' || file.state === 'syncing') {
+        return file.state;
+    }
+    return file.reason === 'error' || file.reason === 'retry' ? 'errors' : 'ignored';
+};
+
+/**
+ * Full reason text of a file left out, as the sync status page words it. The API error text is never shown.
+ *
+ * @param {Object} file Entry of the sync status files.
+ * @param {Object} strings Reason strings by key.
+ * @returns {string}
+ */
+const reasonOf = (file, strings) => {
+    switch (file.reason) {
+        case 'toolarge':
+            return strings.filesync_file_too_large;
+        case 'unsupported':
+            return strings.filesync_file_unsupported;
+        case 'empty':
+            return strings.filesync_file_empty;
+        case 'notext':
+            return /\.pdf$/i.test(String(file.filename || '')) ? strings.filesync_file_notext_pdf : strings.filesync_file_notext;
+        case 'unmanaged':
+            return strings.filesync_file_unmanaged;
+        case 'retry':
+            return strings.filesync_file_retry;
+        default:
+            return strings.filesync_file_error;
+    }
+};
+
+/** Groups of the file list, in their order, with the string keys of their heading and of each file's state. */
+const GROUPS = [
+    {key: 'errors', heading: 'coursesettings_files_errors', state: 'coursesettings_file_error', flag: 'error'},
+    {key: 'syncing', heading: 'coursesettings_files_syncing', state: 'coursesettings_file_syncing', flag: 'syncing'},
+    {key: 'ignored', heading: 'coursesettings_files_ignored', state: 'coursesettings_file_ignored', flag: 'ignored'},
+    {key: 'synced', heading: 'coursesettings_files_synced', state: 'coursesettings_file_synced', flag: 'synced'},
+];
+
+/** Reason strings of files left out. */
+const REASONS = ['filesync_file_empty', 'filesync_file_error', 'filesync_file_notext', 'filesync_file_notext_pdf',
+    'filesync_file_retry', 'filesync_file_too_large', 'filesync_file_unmanaged', 'filesync_file_unsupported'];
+
+/**
+ * Template context of the file list: the groups that have files, errors first.
+ *
+ * @param {Object} status Result of local_dixeo_get_file_sync_status.
+ * @returns {Promise<Object>}
+ */
+const filesContext = async(status) => {
+    const byGroup = {errors: [], syncing: [], ignored: [], synced: []};
+    (status.files || []).forEach((file) => byGroup[groupOf(file)].push(file));
+    const shown = GROUPS.filter((group) => byGroup[group.key].length);
+    const keys = REASONS.map((key) => ({key, component: 'local_dixeo'}))
+        .concat(shown.map((group) => ({key: group.heading, component: 'local_dixeo', param: byGroup[group.key].length})))
+        .concat(shown.map((group) => ({key: group.state, component: 'local_dixeo'})));
+    const values = await getStrings(keys);
+    const strings = Object.fromEntries(REASONS.map((key, index) => [key, values[index]]));
+    const headings = values.slice(REASONS.length, REASONS.length + shown.length);
+    const states = values.slice(REASONS.length + shown.length);
+    return {
+        groups: shown.map((group, index) => ({
+            label: headings[index],
+            files: byGroup[group.key].map((file) => {
+                const filename = String(file.filename || '');
+                const dot = filename.lastIndexOf('.');
+                return {
+                    filename,
+                    ext: dot > 0 ? filename.slice(dot + 1, dot + 5).toUpperCase() : '',
+                    why: group.key === 'errors' || group.key === 'ignored' ? reasonOf(file, strings) : '',
+                    statelabel: states[index],
+                    [group.flag]: true,
+                };
+            }),
+        })),
+    };
+};
+
+/**
  * The File Sync status line, the Sync now button and the delete link.
  *
  * @param {HTMLElement} root Modal body.
  * @param {Object} status Result of local_dixeo_get_file_sync_status.
+ * @returns {Promise<string>} The status line as text, empty when the course has no files.
  */
 const paintStatus = async(root, status) => {
     const box = root.querySelector(SELECTORS.status);
     if (!box) {
-        return;
+        return '';
     }
     const counts = countFiles(status);
     const total = counts.synced + counts.syncing + counts.errors + counts.ignored;
@@ -113,7 +207,7 @@ const paintStatus = async(root, status) => {
     }
     if (total === 0) {
         box.hidden = true;
-        return;
+        return '';
     }
     const requests = [{key: 'coursesettings_status_synced', component: 'local_dixeo', param: counts.synced}];
     if (counts.syncing) {
@@ -133,7 +227,11 @@ const paintStatus = async(root, status) => {
     }
     const parts = await getStrings(requests);
     const text = box.querySelector(SELECTORS.statustext);
-    const first = document.createElement('b');
+    // The count of synced files opens the file list.
+    const first = document.createElement('a');
+    first.href = '#';
+    first.className = 'ldx-cm-fileslink';
+    first.dataset.action = 'local_dixeo-cm-files';
     first.textContent = parts[0];
     const rest = document.createElement('span');
     rest.className = 'ldx-cm-status-rest';
@@ -144,6 +242,7 @@ const paintStatus = async(root, status) => {
     icon.className = 'ldx-cm-status-icon ldx-cm-status-icon--' + state;
     icon.innerHTML = ICONS[state];
     box.hidden = false;
+    return parts.join(' · ');
 };
 
 /**
@@ -167,14 +266,14 @@ export const open = async({contextid, courseid, coursename, tab, reload}) => {
         removeOnClose: true,
     });
     const element = modal.getRoot()[0];
-    element.querySelector('.modal-dialog').classList.add('modal-dialog-centered', 'modal-dialog-scrollable', 'ldx-cm-dialog');
-    if (coursename) {
-        const heading = element.querySelector('.modal-title');
-        const sub = document.createElement('span');
-        sub.className = 'ldx-cm-course';
-        sub.textContent = coursename;
-        heading.after(sub);
-    }
+    style(modal);
+    element.querySelector('.modal-dialog').classList.add('modal-dialog-scrollable', 'ldx-cm-dialog');
+    // Under the title: the course name, or the status line in the file list.
+    const sub = document.createElement('span');
+    sub.className = 'ldx-cm-course';
+    sub.textContent = coursename || '';
+    sub.hidden = !coursename;
+    element.querySelector('.modal-title').after(sub);
     modal.show();
     await modal.getBodyPromise();
     await modal.getFooterPromise();
@@ -225,14 +324,12 @@ export const open = async({contextid, courseid, coursename, tab, reload}) => {
         if (!master.checked || initial.get(master) === '1' || !filesync?.checked) {
             return;
         }
-        try {
-            const strings = await getStrings([
-                {key: 'coursesettings_confirmon_title', component: 'local_dixeo'},
-                {key: 'coursesettings_confirmon', component: 'local_dixeo'},
-                {key: 'coursesettings_confirmon_yes', component: 'local_dixeo'},
-            ]);
-            await Notification.saveCancelPromise(...strings);
-        } catch (e) {
+        const [title, body, yes] = await getStrings([
+            {key: 'coursesettings_confirmon_title', component: 'local_dixeo'},
+            {key: 'coursesettings_confirmon', component: 'local_dixeo'},
+            {key: 'coursesettings_confirmon_yes', component: 'local_dixeo'},
+        ]);
+        if (!await confirm({title, body, yes})) {
             master.checked = false;
             refresh();
         }
@@ -272,6 +369,45 @@ export const open = async({contextid, courseid, coursename, tab, reload}) => {
         e.preventDefault();
     });
 
+    // File list: shown in place of the settings, which stay in the page with their changes.
+    let lastStatus = null;
+    let lastLine = '';
+    const body = root.parentElement;
+    const paintFiles = async() => {
+        const {html, js} = await Templates.renderForPromise('local_dixeo/course_files', await filesContext(lastStatus));
+        const current = body.querySelector(SELECTORS.files);
+        if (current) {
+            Templates.replaceNode(current, html, js);
+        } else {
+            Templates.appendNodeContents(body, html, js);
+        }
+        sub.textContent = lastLine;
+        sub.hidden = !lastLine;
+    };
+    const filesShown = () => root.hidden;
+    const showFiles = async() => {
+        if (!lastStatus) {
+            return;
+        }
+        root.hidden = true;
+        modal.setTitle(getString('coursesettings_files_title', 'local_dixeo'));
+        footer.classList.add('ldx-cm-footer--files');
+        footer.querySelector(SELECTORS.back).hidden = false;
+        await paintFiles();
+        footer.querySelector(SELECTORS.back).focus();
+    };
+    const showSettings = () => {
+        body.querySelector(SELECTORS.files)?.remove();
+        root.hidden = false;
+        modal.setTitle(title);
+        sub.textContent = coursename || '';
+        sub.hidden = !coursename;
+        footer.classList.remove('ldx-cm-footer--files');
+        footer.querySelector(SELECTORS.back).hidden = true;
+        root.querySelector(SELECTORS.filesopen)?.focus();
+    };
+    footer.querySelector(SELECTORS.back).addEventListener('click', showSettings);
+
     // File Sync status: read now, and again every few seconds while files are being sent.
     let timer = null;
     const loadStatus = async() => {
@@ -281,7 +417,11 @@ export const open = async({contextid, courseid, coursename, tab, reload}) => {
         }
         try {
             const status = await call('local_dixeo_get_file_sync_status', {courseid});
-            await paintStatus(root, status);
+            lastStatus = status;
+            lastLine = await paintStatus(root, status);
+            if (filesShown()) {
+                await paintFiles();
+            }
             if (status.status === 'syncing' || countFiles(status).syncing) {
                 timer = window.setTimeout(loadStatus, POLL_SECONDS * 1000);
             }
@@ -292,6 +432,11 @@ export const open = async({contextid, courseid, coursename, tab, reload}) => {
     loadStatus();
 
     root.addEventListener('click', async(e) => {
+        if (e.target.closest(SELECTORS.filesopen)) {
+            e.preventDefault();
+            showFiles();
+            return;
+        }
         if (e.target.closest(SELECTORS.syncnow)) {
             const button = e.target.closest(SELECTORS.syncnow);
             button.disabled = true;
@@ -305,14 +450,15 @@ export const open = async({contextid, courseid, coursename, tab, reload}) => {
             return;
         }
         if (e.target.closest(SELECTORS.deletelink)) {
-            const strings = await getStrings([
+            // The text says File Sync is turned off only when it is on, saved or not.
+            const filesync = root.querySelector(SELECTORS.filesync);
+            const filesyncon = Boolean(filesync?.checked) || initial.get(filesync) === '1';
+            const [title, body, yes] = await getStrings([
                 {key: 'coursesettings_delete_title', component: 'local_dixeo'},
-                {key: 'coursesettings_delete_confirm', component: 'local_dixeo'},
+                {key: filesyncon ? 'coursesettings_delete_confirm' : 'coursesettings_delete_confirm_off', component: 'local_dixeo'},
                 {key: 'coursesettings_delete_yes', component: 'local_dixeo'},
             ]);
-            try {
-                await Notification.deleteCancelPromise(...strings);
-            } catch (error) {
+            if (!await confirm({title, body, yes, danger: true})) {
                 return;
             }
             try {
@@ -322,7 +468,6 @@ export const open = async({contextid, courseid, coursename, tab, reload}) => {
                 return;
             }
             // File Sync is now off on the server: that is the starting value, not a change.
-            const filesync = root.querySelector(SELECTORS.filesync);
             if (filesync) {
                 filesync.checked = false;
                 filesync.defaultChecked = false;
@@ -348,14 +493,12 @@ export const open = async({contextid, courseid, coursename, tab, reload}) => {
             return;
         }
         if (pending().length) {
-            const strings = await getStrings([
+            const [title, body, yes] = await getStrings([
                 {key: 'settings_modal_unsaved_title', component: 'local_dixeo'},
                 {key: 'settings_modal_unsaved_confirm', component: 'local_dixeo'},
                 {key: 'sitesettings_discard', component: 'local_dixeo'},
             ]);
-            try {
-                await Notification.saveCancelPromise(...strings);
-            } catch (e) {
+            if (!await confirm({title, body, yes})) {
                 return;
             }
         }

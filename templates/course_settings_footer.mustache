@@ -17,7 +17,7 @@
 {{!
     @template local_dixeo/course_settings_footer
 
-    Footer of the course settings modal: the number of unsaved changes, Cancel and Save.
+    Footer of the course settings modal: the number of unsaved changes, Cancel and Save, and Back to settings for the file list.
 
     Example context (json):
     {}
@@ -26,4 +26,5 @@
     <span class="ldx-cm-count" data-region="local_dixeo-cm-count" aria-live="polite"></span>
     <button type="button" class="btn btn-secondary" data-action="local_dixeo-cm-cancel">{{#str}} cancel {{/str}}</button>
     <button type="button" class="btn btn-primary" data-action="local_dixeo-cm-save" disabled>{{#str}} save {{/str}}</button>
+    <button type="button" class="btn btn-secondary" data-action="local_dixeo-cm-back" hidden>{{#str}} coursesettings_files_back, local_dixeo {{/str}}</button>
 </div>

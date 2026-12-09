@@ -1950,14 +1950,14 @@ body.local-dixeo-consent-locked {
     font-weight: 700;
     letter-spacing: -.01em;
     line-height: 1.3;
-    color: #1B1F24;
+    color: #1b1f24;
 }
 
 .ldx-modal .ldx-modal-intro {
     margin: 4px 0 0;
     font-size: 12.5px;
     line-height: 1.45;
-    color: #6B737D;
+    color: #6b737d;
 }
 
 .ldx-modal .modal-header .close,
@@ -1968,8 +1968,8 @@ body.local-dixeo-consent-locked {
     margin: 0 0 0 auto;
     padding: 0;
     font-size: 16px;
-    color: #59616B;
-    background-color: #F1F3F5;
+    color: #59616b;
+    background-color: #f1f3f5;
     border-radius: 8px;
     opacity: 1;
 }
@@ -1984,9 +1984,9 @@ body.local-dixeo-consent-locked {
 
 .ldx-modal .modal-footer {
     gap: 10px;
-    padding: 14px 22px;
-    background: #FAFBFC;
-    border-top: 1px solid #EEF0F3;
+    padding: 14px 24px;
+    background: #fff;
+    border-top: 1px solid #e3e6ea;
 }
 
 .ldx-modal .modal-footer > * {
@@ -2002,19 +2002,39 @@ body.local-dixeo-consent-locked {
 }
 
 .ldx-modal .modal-footer .btn-secondary {
-    color: #1B1F24;
+    color: #1b1f24;
     background: #fff;
-    border: 1px solid #D5D9DF;
+    border: 1px solid #d5d9df;
 }
 
 .ldx-modal .modal-footer .btn-secondary:hover {
-    background: #F6F7F9;
+    background: #f6f7f9;
 }
 
 .ldx-modal .modal-footer .btn-primary {
     color: #fff;
-    background: #1A6FD6;
-    border: 1px solid #1A6FD6;
+    background: #1a6fd6;
+    border: 1px solid #1a6fd6;
+}
+
+.ldx-modal .modal-footer .btn-primary:hover {
+    background: #1556a8;
+    border-color: #1556a8;
+}
+
+.ldx-modal .modal-footer .btn-danger {
+    color: #fff;
+    background: #c23b3b;
+    border: 1px solid #c23b3b;
+}
+
+.ldx-modal .modal-footer .btn-danger:hover {
+    background: #a32f2f;
+    border-color: #a32f2f;
+}
+
+.ldx-modal .modal-footer .btn:disabled {
+    opacity: .5;
 }
 
 .ldx-field {
@@ -2027,30 +2047,30 @@ body.local-dixeo-consent-locked {
     margin: 0;
     font-size: 13px;
     font-weight: 600;
-    color: #1B1F24;
+    color: #1b1f24;
 }
 
 .ldx-field .form-control {
     padding: 10px 12px;
-    color: #1B1F24;
+    color: #1b1f24;
     background-color: #fff;
     font-size: 14px;
-    border: 1px solid #D5D9DF;
+    border: 1px solid #d5d9df;
     border-radius: 8px;
 }
 
 .ldx-field .form-control:focus {
-    border-color: #1A6FD6;
-    box-shadow: 0 0 0 3px #E3EEFB;
+    border-color: #1a6fd6;
+    box-shadow: 0 0 0 3px #e3eefb;
 }
 
 .ldx-field .form-control.is-invalid {
-    border-color: #D14343;
-    box-shadow: 0 0 0 3px #FBE3E3;
+    border-color: #d14343;
+    box-shadow: 0 0 0 3px #fbe3e3;
 }
 
 .ldx-field .form-control.ldx-keyinput::placeholder {
-    color: #1B1F24;
+    color: #1b1f24;
     opacity: 1;
 }
 
@@ -2058,7 +2078,7 @@ body.local-dixeo-consent-locked {
     font-size: 12.5px;
     font-weight: 400;
     line-height: 1.45;
-    color: #6B737D;
+    color: #6b737d;
 }
 
 .ldx-optional {
@@ -2094,21 +2114,21 @@ body.local-dixeo-consent-locked {
 }
 
 .ldx-msg--ok {
-    color: #17663A;
-    background: #EEF8F1;
-    border-color: #BFE3CD;
+    color: #17663a;
+    background: #eef8f1;
+    border-color: #bfe3cd;
 }
 
 .ldx-msg--bad {
-    color: #9B2C2C;
-    background: #FDF0F0;
-    border-color: #F2C7C7;
+    color: #9b2c2c;
+    background: #fdf0f0;
+    border-color: #f2c7c7;
 }
 
 .ldx-msg--warn {
-    color: #6B4400;
-    background: #FFF8EB;
-    border-color: #F1D9A6;
+    color: #6b4400;
+    background: #fff8eb;
+    border-color: #f1d9a6;
 }
 
 .ldx-connmodal-report {
@@ -2122,7 +2142,7 @@ body.local-dixeo-consent-locked {
     gap: 40px;
     align-items: flex-start;
     max-width: 1140px;
-    color: #1F2933;
+    color: #1f2933;
 }
 
 .ldx-page-main {
@@ -2149,20 +2169,20 @@ body.local-dixeo-consent-locked {
     padding: 8px 12px;
     font-size: 14px;
     font-weight: 600;
-    color: #1B1F24;
+    color: #1b1f24;
     border-radius: 8px;
 }
 
 .ldx-page .ldx-nav-link:hover {
     text-decoration: none;
-    background: #EDEFF2;
+    background: #edeff2;
 }
 
 .ldx-page .ldx-nav-link--current {
-    color: #1556A8;
-    background: #E8F1FC;
+    color: #1556a8;
+    background: #e8f1fc;
     border-radius: 0 8px 8px 0;
-    box-shadow: inset 3px 0 0 #1A6FD6;
+    box-shadow: inset 3px 0 0 #1a6fd6;
 }
 
 .ldx-page:has([data-dixeo-setting="enabled"]:not(:checked)) .ldx-nav-link--dependent {
@@ -2225,7 +2245,7 @@ body.local-dixeo-consent-locked {
     padding: 22px 24px;
     margin-bottom: 16px;
     background: #fff;
-    border: 1px solid #E3E6EA;
+    border: 1px solid #e3e6ea;
     border-radius: 14px;
 }
 
@@ -2262,7 +2282,7 @@ body.local-dixeo-consent-locked {
     font-weight: 700;
     line-height: 1.3;
     letter-spacing: -.01em;
-    color: #1B1F24;
+    color: #1b1f24;
 }
 
 .ldx-page .ldx-conn-desc,
@@ -2272,12 +2292,12 @@ body.local-dixeo-consent-locked {
     margin: 6px 0 0;
     font-size: 13px;
     line-height: 1.45;
-    color: #59616B;
+    color: #59616b;
 }
 
 .ldx-conn-credits {
     padding: 0 24px;
-    border-left: 1px solid #DDE7E0;
+    border-left: 1px solid #dde7e0;
 }
 
 .ldx-page .ldx-conn-credits-label {
@@ -2286,7 +2306,7 @@ body.local-dixeo-consent-locked {
     font-weight: 600;
     letter-spacing: .04em;
     text-transform: uppercase;
-    color: #59616B;
+    color: #59616b;
 }
 
 .ldx-page .ldx-conn-credits-value {
@@ -2295,7 +2315,7 @@ body.local-dixeo-consent-locked {
     font-weight: 700;
     letter-spacing: -.01em;
     line-height: 1.25;
-    color: #1B1F24;
+    color: #1b1f24;
 }
 
 .ldx-page .ldx-conn-report {
@@ -2303,7 +2323,7 @@ body.local-dixeo-consent-locked {
     margin-top: 4px;
     font-size: 13px;
     font-weight: 600;
-    color: #17663A;
+    color: #17663a;
     text-decoration: underline;
 }
 
@@ -2313,55 +2333,55 @@ body.local-dixeo-consent-locked {
     font-size: 14px;
     font-weight: 600;
     line-height: 1.2;
-    color: #1B1F24;
+    color: #1b1f24;
     background: #fff;
-    border: 1px solid #D5D9DF;
+    border: 1px solid #d5d9df;
     border-radius: 8px;
 }
 
 .ldx-page .ldx-btn:hover {
-    background: #F6F7F9;
+    background: #f6f7f9;
 }
 
 .ldx-conn--connected {
-    background: #EEF8F1;
-    border-color: #BFE3CD;
+    background: #eef8f1;
+    border-color: #bfe3cd;
 }
 
 .ldx-conn--connected .ldx-conn-icon {
-    background: #D7EFDF;
-    color: #1F8A4C;
+    background: #d7efdf;
+    color: #1f8a4c;
 }
 
 .ldx-conn--notconnected {
-    background: #FFF8EB;
-    border-color: #F1D9A6;
+    background: #fff8eb;
+    border-color: #f1d9a6;
 }
 
 .ldx-conn--notconnected .ldx-conn-icon {
     width: 44px;
     height: 44px;
-    background: #FCEBC7;
-    color: #9A5B00;
+    background: #fcebc7;
+    color: #9a5b00;
 }
 
 .ldx-conn--nocredits {
-    background: #FDF1F1;
-    border-color: #F0C2C2;
+    background: #fdf1f1;
+    border-color: #f0c2c2;
 }
 
 .ldx-conn--nocredits .ldx-conn-icon {
-    background: #F8DADA;
-    color: #C23B3B;
+    background: #f8dada;
+    color: #c23b3b;
 }
 
 .ldx-conn--nocredits .ldx-conn-credits {
-    border-left-color: #EBD3D3;
+    border-left-color: #ebd3d3;
 }
 
 .ldx-page .ldx-conn--nocredits .ldx-conn-credits-value,
 .ldx-page .ldx-conn--nocredits .ldx-conn-report {
-    color: #A12E2E;
+    color: #a12e2e;
 }
 
 .ldx-features {
@@ -2374,7 +2394,7 @@ body.local-dixeo-consent-locked {
 
 .ldx-features-hint {
     margin: 6px 0 0;
-    color: #8A5300;
+    color: #8a5300;
 }
 
 .ldx-switch {
@@ -2398,7 +2418,7 @@ body.local-dixeo-consent-locked {
 .ldx-switch-track {
     position: absolute;
     inset: 0;
-    background: #C9CED6;
+    background: #c9ced6;
     border-radius: 13px;
     transition: background-color 0.15s ease;
 }
@@ -2417,7 +2437,7 @@ body.local-dixeo-consent-locked {
 }
 
 .ldx-switch-input:checked + .ldx-switch-track {
-    background: #1A6FD6;
+    background: #1a6fd6;
 }
 
 .ldx-switch-input:checked + .ldx-switch-track::after {
@@ -2425,7 +2445,7 @@ body.local-dixeo-consent-locked {
 }
 
 .ldx-switch-input:focus-visible + .ldx-switch-track {
-    outline: 2px solid #1A6FD6;
+    outline: 2px solid #1a6fd6;
     outline-offset: 2px;
 }
 
@@ -2439,7 +2459,7 @@ body.local-dixeo-consent-locked {
 
 .ldx-features--disabled .ldx-features-title,
 .ldx-features--disabled .ldx-features-desc {
-    color: #9AA5B1;
+    color: #9aa5b1;
 }
 
 /* Pinned to the bottom of the window, across its full width, while changes wait to be saved. */
@@ -2455,7 +2475,7 @@ body.local-dixeo-consent-locked {
     gap: 16px;
     padding: 14px 32px;
     background: #fff;
-    border-top: 1px solid #E3E6EA;
+    border-top: 1px solid #e3e6ea;
     box-shadow: 0 -6px 20px rgba(17, 24, 39, .06);
 }
 
@@ -2471,7 +2491,7 @@ body.local-dixeo-consent-locked {
 .ldx-savebar-text {
     margin-right: auto;
     font-size: 14px;
-    color: #3B4249;
+    color: #3b4249;
 }
 
 .ldx-savebar-text b {
@@ -2487,23 +2507,23 @@ body.local-dixeo-consent-locked {
 }
 
 .ldx-page .ldx-savebar .ldx-savebar-discard {
-    color: #1B1F24;
+    color: #1b1f24;
     background: #fff;
-    border: 1px solid #D5D9DF;
+    border: 1px solid #d5d9df;
 }
 
 .ldx-page .ldx-savebar .ldx-savebar-discard:hover {
-    background: #F3F5F8;
+    background: #f3f5f8;
 }
 
 .ldx-page .ldx-savebar .ldx-savebar-save {
     color: #fff;
-    background: #1A6FD6;
+    background: #1a6fd6;
     border: 0;
 }
 
 .ldx-page .ldx-savebar .ldx-savebar-save:hover {
-    background: #1559AD;
+    background: #1559ad;
 }
 
 /* Settings below the features switch show only while Dixeo is on, before any script runs too. */
@@ -2519,7 +2539,7 @@ body.local-dixeo-consent-locked {
 .ldx-panel {
     margin-bottom: 16px;
     background: #fff;
-    border: 1px solid #E3E6EA;
+    border: 1px solid #e3e6ea;
     border-radius: 14px;
 }
 
@@ -2561,7 +2581,7 @@ body.local-dixeo-consent-locked {
     color: #fff;
     text-align: left;
     white-space: normal;
-    background: #1B1F24;
+    background: #1b1f24;
     border-radius: 8px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
 }
@@ -2573,7 +2593,7 @@ body.local-dixeo-consent-locked {
     width: 10px;
     height: 10px;
     content: "";
-    background: #1B1F24;
+    background: #1b1f24;
     transform: rotate(45deg);
 }
 
@@ -2583,15 +2603,15 @@ body.local-dixeo-consent-locked {
 }
 
 .ldx-badge--live {
-    background: #EFEBFB;
-    color: #5838B0;
+    background: #efebfb;
+    color: #5838b0;
 }
 
 .ldx-subbox {
     margin: 4px 24px 20px;
     overflow: hidden;
-    background: #FAFBFC;
-    border: 1px solid #E3E6EA;
+    background: #fafbfc;
+    border: 1px solid #e3e6ea;
     border-radius: 12px;
 }
 
@@ -2602,9 +2622,9 @@ body.local-dixeo-consent-locked {
     padding: 12px 18px;
     font-size: 14px;
     font-weight: 700;
-    color: #1B1F24;
-    background: #F3F5F8;
-    border-bottom: 1px solid #E3E6EA;
+    color: #1b1f24;
+    background: #f3f5f8;
+    border-bottom: 1px solid #e3e6ea;
 }
 
 .ldx-subbox-icon {
@@ -2613,9 +2633,9 @@ body.local-dixeo-consent-locked {
     justify-content: center;
     width: 24px;
     height: 24px;
-    color: #1A6FD6;
+    color: #1a6fd6;
     background: #fff;
-    border: 1px solid #E3E6EA;
+    border: 1px solid #e3e6ea;
     border-radius: 6px;
 }
 
@@ -2624,7 +2644,7 @@ body.local-dixeo-consent-locked {
     flex-direction: column;
     gap: 6px;
     padding: 16px 24px;
-    border-top: 1px solid #EEF0F3;
+    border-top: 1px solid #eef0f3;
 }
 
 .ldx-subbox .ldx-row {
@@ -2651,7 +2671,7 @@ body.local-dixeo-consent-locked {
     margin: 0;
     font-size: 15px;
     font-weight: 600;
-    color: #1B1F24;
+    color: #1b1f24;
 }
 
 .ldx-row-body {
@@ -2673,7 +2693,7 @@ body.local-dixeo-consent-locked {
     margin: 0;
     font-size: 13px;
     line-height: 1.45;
-    color: #59616B;
+    color: #59616b;
 }
 
 /* "Changed, was ..." with Undo, at the end of the title line. */
@@ -2695,8 +2715,8 @@ body.local-dixeo-consent-locked {
     font-size: 12.5px;
     font-weight: 600;
     line-height: 1.2;
-    color: #8A5300;
-    background: #FFF4DE;
+    color: #8a5300;
+    background: #fff4de;
     border-radius: 6px;
 }
 
@@ -2706,20 +2726,20 @@ body.local-dixeo-consent-locked {
     font-size: 12.5px;
     font-weight: 600;
     line-height: 1.2;
-    color: #1A6FD6;
+    color: #1a6fd6;
     background: #fff;
-    border: 1px solid #B9CBE6;
+    border: 1px solid #b9cbe6;
     border-radius: 6px;
 }
 
 .ldx-page .ldx-obtn:hover,
 .ldx-cm .ldx-obtn:hover {
-    background: #F2F7FD;
+    background: #f2f7fd;
 }
 
 .ldx-badge--copy {
-    background: #E8F1FC;
-    color: #1556A8;
+    background: #e8f1fc;
+    color: #1556a8;
 }
 
 .ldx-page .ldx-sel,
@@ -2731,9 +2751,9 @@ body.local-dixeo-consent-locked {
     height: auto;
     padding: 9px 12px;
     font-size: 14px;
-    color: #1B1F24;
+    color: #1b1f24;
     background-color: #fff;
-    border: 1px solid #D5D9DF;
+    border: 1px solid #d5d9df;
     border-radius: 8px;
 }
 
@@ -2757,12 +2777,12 @@ body.local-dixeo-consent-locked {
     width: 300px;
     padding: 6px 8px;
     background: #fff;
-    border: 1px solid #D5D9DF;
+    border: 1px solid #d5d9df;
     border-radius: 8px;
 }
 
 .ldx-multi:focus-within {
-    border-color: #1A6FD6;
+    border-color: #1a6fd6;
     box-shadow: 0 0 0 3px rgba(26, 111, 214, .18);
 }
 
@@ -2775,8 +2795,8 @@ body.local-dixeo-consent-locked {
     font-size: 12px;
     font-weight: 600;
     line-height: 1.4;
-    color: #3B4249;
-    background: #EEF0F3;
+    color: #3b4249;
+    background: #eef0f3;
     border: 0;
     border-radius: 6px;
 }
@@ -2788,11 +2808,11 @@ body.local-dixeo-consent-locked {
 
 .ldx-page .ldx-chip:hover,
 .ldx-cm .ldx-chip:hover {
-    background: #E3E6EA;
+    background: #e3e6ea;
 }
 
 .ldx-chip-x {
-    color: #6B737D;
+    color: #6b737d;
 }
 
 .ldx-page .ldx-multi-add,
@@ -2801,7 +2821,7 @@ body.local-dixeo-consent-locked {
     min-width: 110px;
     padding: 2px 4px;
     font-size: 14px;
-    color: #6B737D;
+    color: #6b737d;
     background: transparent;
     border: 0;
 }
@@ -2826,7 +2846,7 @@ body.local-dixeo-consent-locked {
     padding: 0;
     font-size: 13px;
     font-weight: 600;
-    color: #1A6FD6;
+    color: #1a6fd6;
     background: none;
     border: 0;
 }
@@ -2852,6 +2872,10 @@ body.local-dixeo-consent-locked {
 }
 
 /* Course settings modal (local_dixeo/course_settings). */
+.ldx-modal .modal-dialog.ldx-cm-dialog {
+    max-width: 780px;
+}
+
 .ldx-cm-dialog .modal-content {
     overflow: hidden;
     border: 0;
@@ -2863,7 +2887,7 @@ body.local-dixeo-consent-locked {
     flex-wrap: wrap;
     align-items: flex-start;
     padding: 20px 24px 16px;
-    border-bottom: 1px solid #EEF0F3;
+    border-bottom: 1px solid #eef0f3;
 }
 
 .ldx-cm-dialog .modal-title {
@@ -2871,7 +2895,7 @@ body.local-dixeo-consent-locked {
     font-size: 20px;
     font-weight: 700;
     letter-spacing: -.01em;
-    color: #1B1F24;
+    color: #1b1f24;
 }
 
 .ldx-cm-course {
@@ -2880,30 +2904,30 @@ body.local-dixeo-consent-locked {
     margin-top: 4px;
     font-size: 12.5px;
     line-height: 1.45;
-    color: #6B737D;
+    color: #6b737d;
 }
 
 .ldx-cm-dialog .modal-body {
     padding: 20px 24px 24px;
-    background: #F6F7F9;
+    background: #f6f7f9;
 }
 
 .ldx-cm-dialog .modal-footer {
     padding: 14px 24px;
     background: #fff;
-    border-top: 1px solid #E3E6EA;
+    border-top: 1px solid #e3e6ea;
 }
 
 .ldx-cm {
     display: flex;
     flex-direction: column;
     gap: 18px;
-    color: #1B1F24;
+    color: #1b1f24;
 }
 
 .ldx-cm-card {
     background: #fff;
-    border: 1px solid #E3E6EA;
+    border: 1px solid #e3e6ea;
     border-radius: 12px;
 }
 
@@ -2927,7 +2951,7 @@ body.local-dixeo-consent-locked {
     margin: 0;
     font-size: 12.5px;
     line-height: 1.45;
-    color: #6B737D;
+    color: #6b737d;
     text-align: right;
 }
 
@@ -2935,7 +2959,7 @@ body.local-dixeo-consent-locked {
     display: none;
     margin: 0;
     font-size: 13px;
-    color: #59616B;
+    color: #59616b;
 }
 
 .ldx-cm:has([data-dixeo-setting="local_dixeo__enabled"]:not(:checked)) .ldx-cm-offhint {
@@ -2950,7 +2974,7 @@ body.local-dixeo-consent-locked {
     display: flex;
     gap: 4px;
     margin-bottom: 12px;
-    border-bottom: 1px solid #D5D9DF;
+    border-bottom: 1px solid #d5d9df;
 }
 
 .ldx-cm .ldx-cm-tab {
@@ -2961,15 +2985,15 @@ body.local-dixeo-consent-locked {
     margin-bottom: -1px;
     font-size: 14px;
     font-weight: 600;
-    color: #59616B;
+    color: #59616b;
     background: none;
     border: 0;
     border-bottom: 2px solid transparent;
 }
 
 .ldx-cm .ldx-cm-tab[aria-selected="true"] {
-    color: #1A6FD6;
-    border-bottom-color: #1A6FD6;
+    color: #1a6fd6;
+    border-bottom-color: #1a6fd6;
 }
 
 .ldx-cm-dot {
@@ -2981,8 +3005,8 @@ body.local-dixeo-consent-locked {
     padding: 0 5px;
     font-size: 11.5px;
     font-weight: 700;
-    color: #8A5300;
-    background: #FFF4DE;
+    color: #8a5300;
+    background: #fff4de;
     border-radius: 9px;
 }
 
@@ -3000,8 +3024,8 @@ body.local-dixeo-consent-locked {
     padding: 10px 12px;
     margin: 0 18px 14px;
     font-size: 13px;
-    background: #FAFBFC;
-    border: 1px solid #E3E6EA;
+    background: #fafbfc;
+    border: 1px solid #e3e6ea;
     border-radius: 10px;
 }
 
@@ -3011,7 +3035,7 @@ body.local-dixeo-consent-locked {
 }
 
 .ldx-cm-status-rest {
-    color: #6B737D;
+    color: #6b737d;
 }
 
 .ldx-cm-status-icon {
@@ -3020,27 +3044,27 @@ body.local-dixeo-consent-locked {
 }
 
 .ldx-cm-status-icon--error {
-    color: #C23B3B;
+    color: #c23b3b;
 }
 
 .ldx-cm-status-icon--syncing {
-    color: #1A6FD6;
+    color: #1a6fd6;
 }
 
 .ldx-cm-status-icon--ok {
-    color: #1F7A45;
+    color: #1f7a45;
 }
 
 .ldx-cm-delete {
     padding: 12px 18px;
-    border-top: 1px solid #EEF0F3;
+    border-top: 1px solid #eef0f3;
 }
 
 .ldx-cm .ldx-cm-deletelink {
     padding: 0;
     font-size: 13px;
     font-weight: 600;
-    color: #C23B3B;
+    color: #c23b3b;
     background: none;
     border: 0;
 }
@@ -3059,5 +3083,119 @@ body.local-dixeo-consent-locked {
 .ldx-cm-count {
     margin-right: auto;
     font-size: 14px;
-    color: #3B4249;
+    color: #3b4249;
+}
+
+.ldx-cm[hidden],
+.ldx-cm-master[hidden],
+.ldx-cm-foot [hidden],
+.ldx-cm-course[hidden],
+.ldx-cm-footer--files .ldx-cm-count,
+.ldx-cm-footer--files [data-action="local_dixeo-cm-cancel"],
+.ldx-cm-footer--files [data-action="local_dixeo-cm-save"] {
+    display: none;
+}
+
+.ldx-cm-footer--files [data-action="local_dixeo-cm-back"] {
+    margin-left: auto;
+}
+
+.ldx-cm .ldx-cm-fileslink {
+    font-weight: 600;
+}
+
+/* File list of the course settings modal (local_dixeo/course_files). */
+.ldx-cf {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ldx-cf .ldx-cf-grp {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: #59616b;
+    text-transform: uppercase;
+}
+
+.ldx-cf-card {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    background: #fff;
+    border: 1px solid #e3e6ea;
+    border-radius: 12px;
+}
+
+.ldx-cf-file {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 11px 18px;
+    font-size: 13.5px;
+    border-top: 1px solid #eef0f3;
+}
+
+.ldx-cf-file:first-child {
+    border-top: 0;
+}
+
+.ldx-cf-ext {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 22px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #59616b;
+    background: #eef0f3;
+    border-radius: 5px;
+}
+
+.ldx-cf-nm {
+    flex: 1;
+    min-width: 0;
+}
+
+.ldx-cf-name {
+    display: block;
+    overflow: hidden;
+    font-weight: 500;
+    color: #1b1f24;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ldx-cf-why {
+    display: block;
+    margin-top: 2px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: #8a5300;
+}
+
+.ldx-cf-st {
+    display: flex;
+    flex: none;
+    gap: 5px;
+    align-items: center;
+    font-size: 12.5px;
+    color: #1f7a45;
+}
+
+.ldx-cf-st--warn {
+    color: #8a5300;
+}
+
+.ldx-cf-st--syncing {
+    color: #59616b;
+}
+
+.ldx-cf-why--err,
+.ldx-cf-st--err {
+    color: #c23b3b;
 }

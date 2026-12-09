@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_dixeo/course_files
+
+    File list of the course settings modal: the course's files by group, errors first, each with its reason and state.
+
+    Example context (json):
+    {
+        "groups": [
+            {
+                "label": "Errors · 1",
+                "files": [
+                    {"ext": "PDF", "filename": "Week 3.pdf", "why": "This file could not be synchronized.",
+                     "error": true, "statelabel": "Error"}
+                ]
+            },
+            {
+                "label": "Synced · 1",
+                "files": [
+                    {"ext": "TXT", "filename": "Glossary.txt", "synced": true, "statelabel": "Synced"}
+                ]
+            }
+        ]
+    }
+}}
+<div class="ldx-cf" data-region="local_dixeo-cm-files">
+    {{#groups}}
+    <section class="ldx-cf-group">
+        <h3 class="ldx-cf-grp">{{label}}</h3>
+        <ul class="ldx-cf-card">
+            {{#files}}
+            <li class="ldx-cf-file">
+                <span class="ldx-cf-ext" aria-hidden="true">{{ext}}</span>
+                <span class="ldx-cf-nm">
+                    <span class="ldx-cf-name" title="{{filename}}">{{filename}}</span>
+                    {{#why}}<span class="ldx-cf-why{{#error}} ldx-cf-why--err{{/error}}">{{why}}</span>{{/why}}
+                </span>
+                <span class="ldx-cf-st{{#error}} ldx-cf-st--err{{/error}}{{#ignored}} ldx-cf-st--warn{{/ignored}}{{#syncing}} ldx-cf-st--syncing{{/syncing}}">
+                    {{#error}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>{{/error}}
+                    {{#ignored}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>{{/ignored}}
+                    {{#synced}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>{{/synced}}
+                    {{statelabel}}
+                </span>
+            </li>
+            {{/files}}
+        </ul>
+    </section>
+    {{/groups}}
+</div>
