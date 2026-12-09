@@ -39,8 +39,29 @@ if (data_submitted() && confirm_sesskey()) {
     // The switch is disabled until the site is connected, so nothing is saved before that.
     $connected = !empty(get_config('local_dixeo', 'api_key')) && !empty(get_config('local_dixeo', 'api_url'));
     $enabled = optional_param('enabled', null, PARAM_BOOL);
+    $config = service_factory::get_settings_config();
     if ($connected && $enabled !== null) {
-        service_factory::get_settings_config()->set('local_dixeo', 'enabled', $context, $enabled ? '1' : '0');
+        $config->set('local_dixeo', 'enabled', $context, $enabled ? '1' : '0');
+    }
+
+    // Global settings: site values that every course follows. Their fields are disabled, so not sent, until connected,
+    // and they are hidden, so not saved, while Dixeo is off.
+    $saveglobal = $connected && $enabled;
+    foreach (site_settings_page::GLOBAL_SETTINGS as $field => [$component, $key, $values]) {
+        if ($values === null) {
+            // The multiselect sends no value when emptied, so a marker says it was on the form.
+            if (!$saveglobal || !optional_param($field . '_sent', 0, PARAM_BOOL)) {
+                continue;
+            }
+            $chosen = optional_param_array($field, [], PARAM_PLUGIN);
+            $value = implode(',', array_values(array_intersect(array_keys(site_settings_page::activity_types()), $chosen)));
+        } else {
+            $value = optional_param($field, null, PARAM_ALPHANUMEXT);
+            if (!$saveglobal || $value === null || !in_array($value, $values, true)) {
+                continue;
+            }
+        }
+        $config->set($component, $key, $context, $value);
     }
 
     redirect($pageurl, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);

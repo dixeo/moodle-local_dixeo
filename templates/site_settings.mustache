@@ -29,7 +29,8 @@
             "host": "api.dixeo.com", "showcredits": true, "credits": "84,523", "reporturl": null
         },
         "features": {"uniqid": "real", "enabled": true, "disabled": false, "preview": false},
-        "modaljson": "{}"
+        "modaljson": "{}",
+        "global": {"disabled": false, "groups": []}
     }
 }}
 <div class="ldx-page" data-region="local_dixeo-site-settings" data-modal="{{modaljson}}">
@@ -38,17 +39,21 @@
         <h1 class="ldx-page-title">{{#str}} sitesettings_heading, local_dixeo {{/str}}</h1>
     </header>
 
-    <form method="post" action="{{formaction}}" class="ldx-form" data-region="local_dixeo-site-settings-form">
+    <form method="post" action="{{formaction}}" class="ldx-form" data-region="local_dixeo-site-settings-form" autocomplete="off">
         <input type="hidden" name="sesskey" value="{{sesskey}}">
 
         {{#connection}}{{> local_dixeo/site_settings_connection }}{{/connection}}
         {{#features}}{{> local_dixeo/site_settings_features }}{{/features}}
+        {{! Every setting below the features switch is hidden while Dixeo is off (styles.css, from the switch state). }}
+        <div class="ldx-dependent" data-region="local_dixeo-dependent">
+            {{#global}}{{> local_dixeo/site_settings_global }}{{/global}}
+        </div>
 
         <div class="ldx-savebar" data-region="local_dixeo-savebar" hidden>
             <span class="ldx-savebar-text" data-region="local_dixeo-savebar-count" aria-live="polite"></span>
             <div class="ldx-savebar-actions">
-                <button type="button" class="btn btn-link" data-action="local_dixeo-discard">{{#str}} sitesettings_discard, local_dixeo {{/str}}</button>
-                <button type="submit" class="btn btn-primary">{{#str}} savechanges {{/str}}</button>
+                <button type="button" class="btn ldx-savebar-discard" data-action="local_dixeo-discard">{{#str}} sitesettings_discard, local_dixeo {{/str}}</button>
+                <button type="submit" class="btn btn-primary ldx-savebar-save">{{#str}} savechanges {{/str}}</button>
             </div>
         </div>
     </form>

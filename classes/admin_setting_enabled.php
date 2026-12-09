@@ -41,12 +41,12 @@ class admin_setting_enabled extends \admin_setting_configcheckbox {
             'local_dixeo/enabled',
             get_string('enabled', 'local_dixeo'),
             get_string('enabled_help', 'local_dixeo'),
-            '1'
+            '0'
         );
     }
 
     /**
-     * Effective Dixeo-layer value. Unset is On, so the admin page does not write a default row.
+     * Effective Dixeo-layer value. Unset is the catalogue default, Off, so the admin page does not write a default row.
      *
      * @return string
      */

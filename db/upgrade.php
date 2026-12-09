@@ -704,6 +704,11 @@ function xmldb_local_dixeo_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026111700, 'local', 'dixeo');
     }
 
+    if ($oldversion < 2026120902) {
+        local_dixeo_make_global_settings_site_only();
+        upgrade_plugin_savepoint(true, 2026120902, 'local', 'dixeo');
+    }
+
     return true;
 }
 
@@ -929,4 +934,59 @@ function local_dixeo_remove_learning_intent(): void {
         $DB->delete_records('local_dixeo_setting', ['component' => 'local_dixeo', 'name' => 'learning_intent']);
     }
     unset_config('learning_intent', 'local_dixeo');
+}
+
+/**
+ * Keep only the site value of the global settings, which every course now follows.
+ *
+ * Deletes the course values of the file sync pill, the three image modes and the tutor
+ * placement settings, and every value of the retired image generation switch.
+ *
+ * The site keeps behaving as before. A Dixeo-layer value is stored only when it differs from
+ * the catalogue default, and the defaults of Dixeo, File Sync for new courses and the image
+ * modes changed, so an unset value is stored as the old default. Where the retired switch was
+ * off, which was its default, no image was generated, so the three modes are set to disabled.
+ *
+ * @return void
+ */
+function local_dixeo_make_global_settings_site_only(): void {
+    global $DB;
+
+    $imagesoff = get_config('local_dixeo', 'image_generation_enabled') !== '1';
+    $olddefaults = [
+        'enabled' => '1',
+        'filesync_enabled_default' => '0',
+        'image_generation_course_mode' => 'disabled',
+        'image_generation_section_mode' => 'disabled',
+        'image_generation_content_mode' => 'disabled',
+    ];
+    foreach ($olddefaults as $name => $old) {
+        $imagemode = str_starts_with($name, 'image_generation_');
+        if (($imagemode && $imagesoff) || get_config('local_dixeo', $name) === false) {
+            set_config($name, $old, 'local_dixeo');
+        }
+    }
+    unset_config('image_generation_enabled', 'local_dixeo');
+
+    if (!$DB->get_manager()->table_exists('local_dixeo_setting')) {
+        return;
+    }
+    $DB->delete_records('local_dixeo_setting', ['component' => 'local_dixeo', 'name' => 'image_generation_enabled']);
+
+    $sitewide = [
+        'local_dixeo' => ['filesync_pill', 'image_generation_course_mode', 'image_generation_section_mode',
+            'image_generation_content_mode'],
+        'block_dixeo_tutor' => ['displaymode', 'excludedmodules'],
+    ];
+    $systemid = \context_system::instance()->id;
+    foreach ($sitewide as $component => $names) {
+        [$insql, $params] = $DB->get_in_or_equal($names, SQL_PARAMS_NAMED);
+        $params['component'] = $component;
+        $params['systemid'] = $systemid;
+        $DB->delete_records_select(
+            'local_dixeo_setting',
+            "component = :component AND name $insql AND contextid <> :systemid",
+            $params
+        );
+    }
 }

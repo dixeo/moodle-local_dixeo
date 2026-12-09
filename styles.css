@@ -2189,23 +2189,25 @@ body.local-dixeo-consent-locked {
     min-width: 0;
 }
 
-.ldx-page .ldx-conn-title {
+/* Every card heading and its description share the Global settings style. */
+.ldx-page .ldx-conn-title,
+.ldx-page .ldx-features-title,
+.ldx-page .ldx-panel-title {
     margin: 0;
-    font-size: 17px;
+    font-size: 19px;
     font-weight: 700;
     line-height: 1.3;
+    letter-spacing: -.01em;
     color: #1B1F24;
 }
 
-.ldx-page .ldx-conn-desc {
-    margin: 4px 0 0;
+.ldx-page .ldx-conn-desc,
+.ldx-page .ldx-features-desc,
+.ldx-page .ldx-panel-desc {
+    max-width: 560px;
+    margin: 6px 0 0;
     font-size: 13px;
-    line-height: 1.5;
-    color: #59616B;
-}
-
-.ldx-features-desc {
-    margin: 0;
+    line-height: 1.45;
     color: #59616B;
 }
 
@@ -2304,8 +2306,6 @@ body.local-dixeo-consent-locked {
 
 .ldx-features-title {
     display: block;
-    margin: 0 0 2px;
-    font-weight: 600;
 }
 
 .ldx-features-hint {
@@ -2378,38 +2378,288 @@ body.local-dixeo-consent-locked {
     color: #9AA5B1;
 }
 
+/* Pinned to the bottom of the window, across its full width, while changes wait to be saved. */
 .ldx-savebar {
-    position: sticky;
+    position: fixed;
+    right: 0;
     bottom: 0;
-    z-index: 10;
+    left: 0;
+    z-index: 1030;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 18px;
-    margin-top: 8px;
+    justify-content: flex-end;
+    gap: 16px;
+    padding: 14px 32px;
     background: #fff;
-    border: 1px solid #E3E6EA;
-    border-radius: 14px;
-    box-shadow: 0 -4px 16px rgba(31, 41, 51, 0.08);
+    border-top: 1px solid #E3E6EA;
+    box-shadow: 0 -6px 20px rgba(17, 24, 39, .06);
 }
 
 .ldx-savebar[hidden] {
     display: none;
 }
 
+/* Room below the last card, so the bar never covers it. */
+.ldx-form:has(.ldx-savebar:not([hidden])) {
+    padding-bottom: 72px;
+}
+
 .ldx-savebar-text {
+    margin-right: auto;
+    font-size: 14px;
+    color: #3B4249;
+}
+
+.ldx-savebar-text b {
+    font-weight: 700;
+}
+
+.ldx-page .ldx-savebar .btn {
+    padding: 10px 16px;
+    font-size: 14px;
     font-weight: 600;
+    line-height: 1.2;
+    border-radius: 8px;
+}
+
+.ldx-page .ldx-savebar .ldx-savebar-discard {
+    color: #1B1F24;
+    background: #fff;
+    border: 1px solid #D5D9DF;
+}
+
+.ldx-page .ldx-savebar .ldx-savebar-discard:hover {
+    background: #F3F5F8;
+}
+
+.ldx-page .ldx-savebar .ldx-savebar-save {
+    color: #fff;
+    background: #1A6FD6;
+    border: 0;
+}
+
+.ldx-page .ldx-savebar .ldx-savebar-save:hover {
+    background: #1559AD;
+}
+
+/* Settings below the features switch show only while Dixeo is on, before any script runs too. */
+.ldx-form:has([data-dixeo-setting="enabled"]:not(:checked)) .ldx-dependent {
+    display: none;
 }
 
 .ldx-savebar-actions {
     display: flex;
-    gap: 8px;
+    gap: 16px;
+}
+
+.ldx-panel {
+    margin-bottom: 16px;
+    background: #fff;
+    border: 1px solid #E3E6EA;
+    border-radius: 14px;
+}
+
+.ldx-panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 22px 24px 16px;
+}
+
+.ldx-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    border-radius: 999px;
+}
+
+.ldx-badge--live {
+    background: #EFEBFB;
+    color: #5838B0;
+}
+
+.ldx-subbox {
+    margin: 4px 24px 20px;
+    overflow: hidden;
+    background: #FAFBFC;
+    border: 1px solid #E3E6EA;
+    border-radius: 12px;
+}
+
+.ldx-subbox-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1B1F24;
+    background: #F3F5F8;
+    border-bottom: 1px solid #E3E6EA;
+}
+
+.ldx-subbox-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    color: #1A6FD6;
+    background: #fff;
+    border: 1px solid #E3E6EA;
+    border-radius: 6px;
+}
+
+.ldx-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 18px;
+    border-top: 1px solid #EEF0F3;
+}
+
+.ldx-subbox-head + .ldx-row {
+    border-top: 0;
+}
+
+.ldx-page .ldx-row-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1B1F24;
+}
+
+.ldx-row-body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.ldx-page .ldx-row-desc {
+    max-width: 440px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #59616B;
+}
+
+.ldx-page .ldx-sel {
+    flex: none;
+    width: 300px;
+    height: auto;
+    padding: 9px 36px 9px 12px;
+    font-size: 14px;
+    color: #1B1F24;
+    background-color: #fff;
+    border: 1px solid #D5D9DF;
+    border-radius: 8px;
+}
+
+.ldx-multi {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 300px;
+    padding: 6px 8px;
+    background: #fff;
+    border: 1px solid #D5D9DF;
+    border-radius: 8px;
+}
+
+.ldx-multi:focus-within {
+    border-color: #1A6FD6;
+    box-shadow: 0 0 0 3px rgba(26, 111, 214, .18);
+}
+
+.ldx-page .ldx-multi .form-autocomplete-selection {
+    display: contents;
+}
+
+/* The autocomplete sets an inline font size and Bootstrap utility classes that use !important. */
+.ldx-page .ldx-multi .form-autocomplete-selection .badge {
+    margin: 0 !important;
+    padding: 3px 8px;
+    font-size: 12px !important;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #3B4249 !important;
+    background-color: #EEF0F3 !important;
+    border: 0;
+    border-radius: 6px;
+}
+
+.ldx-page .ldx-multi:not(:focus-within) .form-autocomplete-selection [data-active-selection="true"] {
+    outline: 0;
+    box-shadow: none;
+}
+
+.ldx-page .ldx-multi .form-autocomplete-selection .badge:focus {
+    outline: 2px solid #1A6FD6;
+    outline-offset: 1px;
+}
+
+.ldx-page .ldx-multi .form-autocomplete-input {
+    flex: 1 1 100px;
+    min-width: 100px;
+    margin: 0;
+}
+
+.ldx-page .ldx-multi .form-autocomplete-input input[type="text"] {
+    width: 100%;
+    height: 26px;
+    padding: 0 4px;
+    font-size: 14px;
+    background-color: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+.ldx-multi .form-autocomplete-downarrow {
+    display: none;
+}
+
+.ldx-multi .form-autocomplete-suggestions {
+    top: calc(100% + 4px);
+    left: 0;
+    width: 100%;
+    margin: 0;
+}
+
+.ldx-global--disabled .ldx-row-title,
+.ldx-global--disabled .ldx-row-desc {
+    color: #8A929C;
+}
+
+.ldx-page .ldx-sel:disabled,
+.ldx-multi select:disabled {
+    color: #6B737D;
+    background-color: #F1F3F5;
+    cursor: not-allowed;
 }
 
 @media (max-width: 576px) {
     .ldx-conn-credits {
         padding: 0;
         border-left: 0;
+    }
+
+    .ldx-row-body {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .ldx-page .ldx-sel,
+    .ldx-multi {
+        width: 100%;
     }
 }

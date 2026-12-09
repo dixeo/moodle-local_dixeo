@@ -23,7 +23,7 @@ use renderer_base;
 use templatable;
 
 /**
- * The Dixeo site page: connection card and the Dixeo features switch.
+ * The Dixeo site page: connection card, the Dixeo features switch and the global settings.
  *
  * @package    local_dixeo
  * @copyright  2026 Edunao SAS (contact@edunao.com)
@@ -38,6 +38,28 @@ class site_settings_page implements renderable, templatable {
 
     /** @var string Connection state: connected, with a balance of zero credits. */
     public const STATE_NOCREDITS = 'nocredits';
+
+    /**
+     * Site-wide settings on the Global settings card, by form field name.
+     *
+     * Every course follows these values. Each entry is the component, the catalogue key and,
+     * for a dropdown, the stored values in display order.
+     */
+    public const GLOBAL_SETTINGS = [
+        'filesync_pill' => ['local_dixeo', 'filesync_pill', ['coursetitle', 'footer', 'hidden']],
+        'tutor_excludedmodules' => ['block_dixeo_tutor', 'excludedmodules', null],
+        'tutor_displaymode' => ['block_dixeo_tutor', 'displaymode', ['popup', 'drawer']],
+        'image_course' => ['local_dixeo', 'image_generation_course_mode', ['disabled', 'generate', 'generate_edit']],
+        'image_section' => ['local_dixeo', 'image_generation_section_mode', ['disabled', 'generate', 'generate_edit']],
+        'image_content' => ['local_dixeo', 'image_generation_content_mode', ['disabled', 'generate', 'generate_edit']],
+    ];
+
+    /** @var array<string, array<string, string>> Option labels, by stored value, for each dropdown field. */
+    private const OPTION_LABELS = [
+        'filesync_pill' => ['coursetitle' => 'pill_coursetitle', 'footer' => 'pill_footer', 'hidden' => 'pill_hidden'],
+        'tutor_displaymode' => ['popup' => 'tutor_opens_popup', 'drawer' => 'tutor_opens_drawer'],
+        'image' => ['disabled' => 'image_none', 'generate' => 'image_generate', 'generate_edit' => 'image_generate_edit'],
+    ];
 
     /** @var \moodle_url Where the page form posts. */
     private \moodle_url $formaction;
@@ -78,7 +100,124 @@ class site_settings_page implements renderable, templatable {
                 'preview' => false,
             ],
             'modaljson' => json_encode($this->modal_data($connected, $reporturl)),
+            'global' => $this->global_settings(!$connected),
         ];
+    }
+
+    /**
+     * Data for the Global settings card.
+     *
+     * @param bool $disabled Whether the fields are disabled until the site is connected.
+     * @return array
+     */
+    private function global_settings(bool $disabled): array {
+        return [
+            'disabled' => $disabled,
+            'groups' => [
+                ['isfilesync' => true, 'title' => self::str('filesync'), 'rows' => [
+                    $this->select_row('filesync_pill', 'pill', 'filesync_pill', $disabled),
+                ]],
+                ['istutor' => true, 'title' => self::str('tutor'), 'rows' => [
+                    $this->modules_row($disabled),
+                    $this->select_row('tutor_displaymode', 'tutor_opens', 'tutor_displaymode', $disabled),
+                ]],
+                ['isimages' => true, 'title' => self::str('images'), 'rows' => [
+                    $this->select_row('image_course', 'image_course', 'image', $disabled),
+                    $this->select_row('image_section', 'image_section', 'image', $disabled),
+                    $this->select_row('image_content', 'image_content', 'image', $disabled),
+                ]],
+            ],
+        ];
+    }
+
+    /**
+     * One dropdown row of the Global settings card.
+     *
+     * @param string $field Form field name, a key of GLOBAL_SETTINGS.
+     * @param string $string String suffix of the row title; the description adds _desc.
+     * @param string $labels Key of OPTION_LABELS.
+     * @param bool $disabled Whether the field is disabled.
+     * @return array
+     */
+    private function select_row(string $field, string $string, string $labels, bool $disabled): array {
+        [, , $values] = self::GLOBAL_SETTINGS[$field];
+        $current = self::site_value($field);
+        $options = [];
+        foreach ($values as $value) {
+            $options[] = [
+                'value' => $value,
+                'label' => self::str(self::OPTION_LABELS[$labels][$value]),
+                'selected' => $value === $current,
+            ];
+        }
+        return [
+            'field' => $field,
+            'title' => self::str($string),
+            'desc' => self::str($string . '_desc'),
+            'isselect' => true,
+            'options' => $options,
+            'disabled' => $disabled,
+        ];
+    }
+
+    /**
+     * The "Hide the tutor on" row: every installed activity type, with the stored ones selected.
+     *
+     * @param bool $disabled Whether the field is disabled.
+     * @return array
+     */
+    private function modules_row(bool $disabled): array {
+        $selected = array_filter(array_map('trim', explode(',', self::site_value('tutor_excludedmodules'))));
+        $options = [];
+        foreach (self::activity_types() as $name => $label) {
+            $options[] = ['value' => $name, 'label' => $label, 'selected' => in_array($name, $selected, true)];
+        }
+        return [
+            'field' => 'tutor_excludedmodules',
+            'title' => self::str('tutor_hide'),
+            'desc' => self::str('tutor_hide_desc'),
+            'ismulti' => true,
+            'options' => $options,
+            'disabled' => $disabled,
+        ];
+    }
+
+    /**
+     * Installed activity types, by module name, sorted by their display name.
+     *
+     * @return array<string, string>
+     */
+    public static function activity_types(): array {
+        global $DB;
+        $types = [];
+        foreach ($DB->get_fieldset_select('modules', 'name', '1 = 1') as $name) {
+            $types[$name] = get_string_manager()->string_exists('modulename', 'mod_' . $name)
+                ? get_string('modulename', 'mod_' . $name)
+                : $name;
+        }
+        \core_collator::asort($types);
+        return $types;
+    }
+
+    /**
+     * Stored site value of one Global settings field.
+     *
+     * @param string $field Form field name, a key of GLOBAL_SETTINGS.
+     * @return string
+     */
+    private static function site_value(string $field): string {
+        [$component, $key] = self::GLOBAL_SETTINGS[$field];
+        return service_factory::get_settings_config()->get($component, $key, \context_system::instance())->get_value();
+    }
+
+    /**
+     * A Global settings string.
+     *
+     * @param string $suffix String name after sitesettings_global_.
+     * @return string
+     */
+    private static function str(string $suffix): string {
+        return get_string('sitesettings_global_' . $suffix, 'local_dixeo');
     }
 
     /**
@@ -178,7 +317,7 @@ class site_settings_page implements renderable, templatable {
     }
 
     /**
-     * Stored site value of the Dixeo features switch. Unset is On.
+     * Stored site value of the Dixeo features switch. Unset is the catalogue default, Off.
      *
      * @return bool
      */

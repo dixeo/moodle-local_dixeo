@@ -1829,7 +1829,7 @@ class tutor_usage_report_service {
         $metrics[0]['sessions'] += (int) $sessions['sessions'];
         $metrics[0]['duration'] += (int) $sessions['duration'];
 
-        $excluded = $this->get_tutor_excluded_modules($courseid);
+        $excluded = $this->get_tutor_excluded_modules();
         $rows = [];
         foreach ($metrics as $cmid => $rowmetrics) {
             $cm = $cms[$cmid] ?? null;
@@ -2020,17 +2020,13 @@ class tutor_usage_report_service {
     }
 
     /**
-     * Module types listed in the Dixeo Tutor excludedmodules setting.
+     * Module types listed in the site-wide Dixeo Tutor excludedmodules setting.
      *
-     * @param int $courseid Course whose override applies. Zero reads the Dixeo value.
      * @return string[]
      */
-    protected function get_tutor_excluded_modules(int $courseid = 0): array {
-        $context = $courseid > SITEID
-            ? \context_course::instance($courseid)
-            : \context_system::instance();
+    protected function get_tutor_excluded_modules(): array {
         $setting = \local_dixeo\external\service_factory::get_settings_config()
-            ->get('block_dixeo_tutor', 'excludedmodules', $context)
+            ->get('block_dixeo_tutor', 'excludedmodules', \context_system::instance())
             ->get_value();
         $modules = [];
         foreach (explode(',', $setting) as $module) {

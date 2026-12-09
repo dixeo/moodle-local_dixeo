@@ -20,10 +20,8 @@ namespace local_dixeo\service\image;
  * Resolves image-generation availability from the Dixeo settings catalogue.
  *
  * Image generation is off wherever the Dixeo switch ({@see \local_dixeo\settings\config::enabled_for()})
- * is off. image_generation_enabled follows the Dixeo master switch: Off at the Dixeo layer is
- * off in every course, including a course that stores On. A course can turn the feature
- * off only while the Dixeo layer is On. Course, section, and content modes are read for
- * the course when the context is in a course, and for the Dixeo layer otherwise.
+ * is off. Otherwise the site-wide course, section, and content modes decide, the same in
+ * every course.
  * Externals should also enforce capabilities ({@see image\content\capability})
  * and filter UI gates ({@see \filter_dixeo_imageeditor\adapter\feature_gate}).
  *
@@ -107,8 +105,6 @@ final class policy {
     }
 
     /**
-     * Dixeo off blocks every course. A course may only turn the feature off while Dixeo is on.
-     *
      * Image generation counts as off wherever the Dixeo switch is off, so content saved or
      * decoded there keeps no placeholder whose job could never be submitted.
      *
@@ -116,33 +112,7 @@ final class policy {
      * @return bool
      */
     private static function allows_image_generation(\context $context): bool {
-        $config = \local_dixeo\external\service_factory::get_settings_config();
-        if (!$config->enabled_for($context)) {
-            return false;
-        }
-        $system = \context_system::instance();
-        if ($config->get('local_dixeo', 'image_generation_enabled', $system)->get_value() !== '1') {
-            return false;
-        }
-        $course = $context->get_course_context(false);
-        if (!$course instanceof \context) {
-            return true;
-        }
-        return $config->get('local_dixeo', 'image_generation_enabled', $course)->get_value() === '1';
-    }
-
-    /**
-     * Context whose stored mode applies: the course when one is available, otherwise the Dixeo layer.
-     *
-     * @param \context $context Requested context.
-     * @return \context
-     */
-    private static function mode_context(\context $context): \context {
-        $course = $context->get_course_context(false);
-        if ($course instanceof \context) {
-            return $course;
-        }
-        return \context_system::instance();
+        return \local_dixeo\external\service_factory::get_settings_config()->enabled_for($context);
     }
 
     /**
@@ -164,7 +134,7 @@ final class policy {
         }
 
         $value = \local_dixeo\external\service_factory::get_settings_config()
-            ->get('local_dixeo', $keys[$entity], self::mode_context($context))
+            ->get('local_dixeo', $keys[$entity], \context_system::instance())
             ->get_value();
         $mode = trim($value);
 

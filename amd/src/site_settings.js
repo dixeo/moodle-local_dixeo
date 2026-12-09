@@ -21,6 +21,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import $ from 'jquery';
+import Autocomplete from 'core/form-autocomplete';
 import {getString, getStrings} from 'core/str';
 import * as FormChangeChecker from 'core_form/changechecker';
 import Ajax from 'core/ajax';
@@ -35,15 +37,45 @@ const SELECTORS = {
     savebar: '[data-region="local_dixeo-savebar"]',
     count: '[data-region="local_dixeo-savebar-count"]',
     discard: '[data-action="local_dixeo-discard"]',
+    master: '[data-dixeo-setting="enabled"]',
+    dependent: '[data-region="local_dixeo-dependent"]',
 };
 
 /**
  * Current value of a setting input.
  *
- * @param {HTMLInputElement} input
+ * @param {HTMLInputElement|HTMLSelectElement} input
  * @returns {string}
  */
-const valueOf = (input) => (input.type === 'checkbox' ? (input.checked ? '1' : '0') : input.value);
+const valueOf = (input) => {
+    if (input.type === 'checkbox') {
+        return input.checked ? '1' : '0';
+    }
+    if (input.multiple) {
+        return [...input.selectedOptions].map((option) => option.value).sort().join(',');
+    }
+    return input.value;
+};
+
+/**
+ * Value of a setting input as the page rendered it, before any change by the user or the browser.
+ *
+ * @param {HTMLInputElement|HTMLSelectElement} input
+ * @returns {string}
+ */
+const renderedValueOf = (input) => {
+    if (input.type === 'checkbox') {
+        return input.defaultChecked ? '1' : '0';
+    }
+    if (input.tagName === 'SELECT') {
+        const selected = [...input.options].filter((option) => option.defaultSelected).map((option) => option.value);
+        if (input.multiple) {
+            return selected.sort().join(',');
+        }
+        return selected.length ? selected[0] : (input.options[0]?.value ?? '');
+    }
+    return input.defaultValue;
+};
 
 /**
  * Error messages shown in the modal for each failed result of local_dixeo_test_connection.
@@ -156,39 +188,51 @@ export const init = () => {
     const savebar = form.querySelector(SELECTORS.savebar);
     const count = form.querySelector(SELECTORS.count);
     const inputs = [...form.querySelectorAll(SELECTORS.setting)].filter((input) => !input.disabled);
-    const initial = new Map(inputs.map((input) => [input, valueOf(input)]));
+    // The rendered values, not the current ones: the switch may already have been flipped before this script ran.
+    const initial = new Map(inputs.map((input) => [input, renderedValueOf(input)]));
 
     FormChangeChecker.watchForm(form);
 
+    form.querySelectorAll('select[multiple][data-dixeo-setting]').forEach((select) => {
+        if (!select.disabled) {
+            getString('sitesettings_global_tutor_hide_add', 'local_dixeo')
+                .then((placeholder) => Autocomplete.enhance('#' + select.id, false, false, placeholder))
+                .catch(Notification.exception);
+        }
+    });
+
+    const dependent = form.querySelector(SELECTORS.dependent);
+    const master = form.querySelector(SELECTORS.master);
+
     const refresh = async() => {
-        const changed = inputs.filter((input) => valueOf(input) !== initial.get(input)).length;
+        // Settings hidden while Dixeo is off are not saved, so they are not counted.
+        const masteroff = master && !master.checked;
+        const changed = inputs
+            .filter((input) => !(masteroff && dependent && dependent.contains(input)))
+            .filter((input) => valueOf(input) !== initial.get(input)).length;
         if (changed === 0) {
             savebar.hidden = true;
             FormChangeChecker.resetFormDirtyState(form);
             return;
         }
-        count.textContent = changed === 1
+        // Our own strings, which bold the number of changes.
+        count.innerHTML = changed === 1
             ? await getString('sitesettings_pending_one', 'local_dixeo')
             : await getString('sitesettings_pending_many', 'local_dixeo', changed);
         savebar.hidden = false;
     };
 
-    form.addEventListener('change', (e) => {
-        if (e.target.matches(SELECTORS.setting)) {
-            refresh();
-        }
-    });
+    // The autocomplete reports its changes as jQuery events, which native listeners do not receive.
+    $(form).on('change', SELECTORS.setting, refresh);
 
     form.querySelector(SELECTORS.discard).addEventListener('click', () => {
-        inputs.forEach((input) => {
-            if (input.type === 'checkbox') {
-                input.checked = initial.get(input) === '1';
-            } else {
-                input.value = initial.get(input);
-            }
-        });
-        refresh();
+        // Reloading also resets the autocomplete chips, which do not follow their select.
+        FormChangeChecker.resetFormDirtyState(form);
+        window.location.reload();
     });
 
     form.addEventListener('submit', () => FormChangeChecker.markFormSubmitted(form));
+
+    // Count anything changed before this script ran.
+    refresh();
 };

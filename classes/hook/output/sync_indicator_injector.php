@@ -104,7 +104,7 @@ class sync_indicator_injector {
             return;
         }
 
-        $configured = $config->get('local_dixeo', 'filesync_pill', $context)->get_value();
+        $configured = $config->get('local_dixeo', 'filesync_pill', \context_system::instance())->get_value();
         if ($configured === 'hidden' || $configured !== $placement) {
             return;
         }
