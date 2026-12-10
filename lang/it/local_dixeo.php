@@ -106,7 +106,7 @@ Non devi inviare contenuti illeciti né contenuti che non hai il diritto di cond
 
 Dixeo può non essere disponibile se il servizio è sospeso o se i crediti sono esauriti. La sincronizzazione dei file e i lavori di IA dipendono dalla disponibilità del servizio Dixeo.
 
-Se non accetti, scegli Esci. Non potrai entrare in questo corso finché Dixeo è attivo. Puoi revocare la tua accettazione in qualsiasi momento nella configurazione di Dixeo, sotto Le mie preferenze, e il corso te la chiederà di nuovo. La revoca non elimina il lavoro del corso che hai già creato.
+Se non accetti, scegli Esci. Non potrai entrare in questo corso finché Dixeo è attivo. Puoi revocare la tua accettazione in qualsiasi momento nelle Preferenze Dixeo, e il corso te la chiederà di nuovo. La revoca non elimina il lavoro del corso che hai già creato.
 
 Versione del documento {$a->version}.';
 $string['consent_terms_checkbox'] = 'Ho letto e accetto le condizioni d\'uso e prendo atto dell\'informativa sulla privacy.';

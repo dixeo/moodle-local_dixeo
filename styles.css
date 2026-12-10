@@ -792,6 +792,38 @@ div.dixeo-tutor-synthesis-coverage.alert-warning .progress-bar {
     color: #1f8a4c;
 }
 
+/* Dixeo preferences modal. */
+.ldx-prefs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+}
+
+.ldx-prefs-row + .ldx-prefs-row {
+    border-top: 1px solid #dee2e6;
+}
+
+.ldx-prefs-title {
+    display: block;
+    margin: 0;
+    font-weight: 600;
+}
+
+.ldx-prefs-desc {
+    margin: 0.25rem 0 0;
+    font-size: 13px;
+    color: #59616b;
+}
+
+.ldx-prefs-row .form-select,
+.ldx-prefs-row .custom-select {
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 50%;
+}
+
 /* A setting that turns Off on save, under its row in the course settings modal. */
 .ldx-cm-declined {
     margin: -6px 18px 14px;

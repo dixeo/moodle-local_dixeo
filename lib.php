@@ -104,6 +104,10 @@ function local_dixeo_extend_navigation_user_settings(
     if (!$useraccount) {
         return;
     }
+    // The link follows the Dixeo layer: with Dixeo off on the site, it is not offered.
+    if (!\local_dixeo\external\service_factory::get_settings_config()->enabled_for(\context_system::instance())) {
+        return;
+    }
     if (!\local_dixeo\service\user_preference_service::offers_rows((int) $USER->id)) {
         return;
     }

@@ -106,7 +106,7 @@ No debe enviar contenido ilícito ni contenido que no tenga derecho a compartir.
 
 Dixeo puede no estar disponible si el servicio se suspende o si se agotan los créditos. La sincronización de archivos y los trabajos de IA dependen de que el servicio Dixeo siga disponible.
 
-Si no está de acuerdo, elija Salir. No podrá entrar en este curso mientras Dixeo esté activado. Puede retirar su aceptación en cualquier momento en la configuración de Dixeo, en Mis preferencias, y el curso se lo volverá a pedir. La retirada no elimina el trabajo del curso que ya haya creado.
+Si no está de acuerdo, elija Salir. No podrá entrar en este curso mientras Dixeo esté activado. Puede retirar su aceptación en cualquier momento en Preferencias de Dixeo, y el curso se lo volverá a pedir. La retirada no elimina el trabajo del curso que ya haya creado.
 
 Versión del documento {$a->version}.';
 $string['consent_terms_checkbox'] = 'He leído y acepto las condiciones de uso y acuso recibo del aviso de privacidad.';

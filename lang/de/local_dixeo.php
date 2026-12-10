@@ -106,7 +106,7 @@ Sie dürfen keine rechtswidrigen Inhalte und keine Inhalte übermitteln, die Sie
 
 Dixeo kann nicht verfügbar sein, wenn der Dienst ausgesetzt ist oder die Kredite aufgebraucht sind. Dateisynchronisation und KI-Aufträge hängen davon ab, dass der Dixeo-Dienst verfügbar bleibt.
 
-Wenn Sie nicht zustimmen, wählen Sie Beenden. Sie können diesen Kurs nicht betreten, solange Dixeo aktiviert ist. Sie können Ihre Annahme jederzeit in der Dixeo-Konfiguration unter Meine Präferenzen widerrufen, und der Kurs fragt Sie erneut. Der Widerruf löscht keine Kursarbeiten, die Sie bereits erstellt haben.
+Wenn Sie nicht zustimmen, wählen Sie Beenden. Sie können diesen Kurs nicht betreten, solange Dixeo aktiviert ist. Sie können Ihre Annahme jederzeit in den Dixeo-Präferenzen widerrufen, und der Kurs fragt Sie erneut. Der Widerruf löscht keine Kursarbeiten, die Sie bereits erstellt haben.
 
 Dokumentversion {$a->version}.';
 $string['consent_terms_checkbox'] = 'Ich habe die Nutzungsbedingungen gelesen und akzeptiere sie und nehme den Datenschutzhinweis zur Kenntnis.';

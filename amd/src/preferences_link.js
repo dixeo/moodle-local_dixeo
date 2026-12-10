@@ -14,34 +14,34 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Turns the Dixeo preferences link on the user Preferences page into an opener of the
- * preferences-only settings modal.
+ * Turns the Dixeo preferences link on the user Preferences page into an opener of the Dixeo
+ * preferences modal.
  *
  * @module     local_dixeo/preferences_link
  * @copyright  2026 Dixeo
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-define(['local_dixeo/settings_modal'], function(SettingsModal) {
+define(['local_dixeo/dixeo_preferences'], function(DixeoPreferences) {
     'use strict';
 
     /**
-     * Mark every link ending with the fragment as a modal opener and bind the modal.
+     * Make every link ending with the fragment open the Dixeo preferences modal.
      *
      * The same navigation node can be rendered more than once on the page (for example by the
-     * settings block on the classic theme), so every matching link is marked.
+     * settings block on the classic theme), so every matching link is bound.
      *
      * @param {string} fragment URL fragment of the Dixeo preferences node, without the hash.
      */
     const init = function(fragment) {
         const selector = 'a[href$="#' + CSS.escape(fragment) + '"]';
         document.querySelectorAll(selector).forEach(function(anchor) {
-            anchor.dataset.action = 'local-dixeo-settings-open';
-            anchor.dataset.initial = 'preferences';
-            anchor.dataset.preferencesonly = '1';
             anchor.setAttribute('aria-haspopup', 'dialog');
+            anchor.addEventListener('click', function(event) {
+                event.preventDefault();
+                DixeoPreferences.open();
+            });
         });
-        SettingsModal.init();
     };
 
     return {

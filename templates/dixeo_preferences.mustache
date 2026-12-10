@@ -1,0 +1,53 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_dixeo/dixeo_preferences
+
+    Body of the Dixeo preferences modal: the generation language, when more than one language is
+    installed, and the Terms of Use status with the button that opens the terms.
+
+    Example context (json):
+    {
+        "language": {"options": [{"value": "en", "label": "English", "selected": true}, {"value": "fr", "label": "Français"}]},
+        "consent": {"termsstatus": "You accepted the Terms of Use on 1 December 2026."}
+    }
+}}
+<div class="ldx-prefs" data-region="local_dixeo-preferences">
+    {{#language}}
+    <div class="ldx-prefs-row">
+        <div class="ldx-prefs-text">
+            <label class="ldx-prefs-title" for="ldx-prefs-language">{{#str}} generation_language, local_dixeo {{/str}}</label>
+            <p class="ldx-prefs-desc" id="ldx-prefs-language-desc">{{#str}} generation_language_desc, local_dixeo {{/str}}</p>
+        </div>
+        <select id="ldx-prefs-language" class="custom-select form-select" data-preference="generation_language"
+            aria-describedby="ldx-prefs-language-desc">
+            {{#options}}
+            <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+            {{/options}}
+        </select>
+    </div>
+    {{/language}}
+    {{#consent}}
+    <div class="ldx-prefs-row">
+        <div class="ldx-prefs-text">
+            <div class="ldx-prefs-title">{{#str}} consent_title, local_dixeo {{/str}}</div>
+            <p class="ldx-prefs-desc" data-region="local_dixeo-prefs-terms">{{termsstatus}}</p>
+        </div>
+        <button type="button" class="btn btn-secondary" data-action="local_dixeo-prefs-review">{{#str}} consent_review, local_dixeo {{/str}}</button>
+    </div>
+    {{/consent}}
+</div>

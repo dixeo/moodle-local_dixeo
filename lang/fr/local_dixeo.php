@@ -106,7 +106,7 @@ Vous ne devez pas soumettre de contenu illicite ni de contenu que vous n\'avez p
 
 Dixeo peut être indisponible si le service est suspendu ou si les crédits sont épuisés. La synchronisation des fichiers et les travaux d\'IA dépendent de la disponibilité du service Dixeo.
 
-Si vous n\'acceptez pas, choisissez Quitter. Vous ne pourrez pas entrer dans ce cours tant que Dixeo est activé. Vous pouvez retirer votre acceptation à tout moment dans la configuration Dixeo, sous Mes préférences, et le cours vous la demandera de nouveau. Le retrait ne supprime pas les travaux de cours que vous avez déjà créés.
+Si vous n\'acceptez pas, choisissez Quitter. Vous ne pourrez pas entrer dans ce cours tant que Dixeo est activé. Vous pouvez retirer votre acceptation à tout moment dans les préférences Dixeo, et le cours vous la demandera de nouveau. Le retrait ne supprime pas les travaux de cours que vous avez déjà créés.
 
 Version du document {$a->version}.';
 $string['consent_terms_checkbox'] = 'J\'ai lu et j\'accepte les conditions d\'utilisation et je prends connaissance de la notice de confidentialité.';

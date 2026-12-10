@@ -106,7 +106,7 @@ Não deve submeter conteúdo ilícito nem conteúdo que não tenha o direito de 
 
 O Dixeo pode estar indisponível se o serviço for suspenso ou se os créditos se esgotarem. A sincronização de ficheiros e as tarefas de IA dependem de o serviço Dixeo permanecer disponível.
 
-Se não concordar, escolha Sair. Não poderá entrar nesta disciplina enquanto o Dixeo estiver ativado. Pode retirar a sua aceitação a qualquer momento na configuração Dixeo, em As minhas preferências, e a disciplina voltará a pedir-lha. A retirada não apaga o trabalho da disciplina que já criou.
+Se não concordar, escolha Sair. Não poderá entrar nesta disciplina enquanto o Dixeo estiver ativado. Pode retirar a sua aceitação a qualquer momento nas Preferências Dixeo, e a disciplina voltará a pedir-lha. A retirada não apaga o trabalho da disciplina que já criou.
 
 Versão do documento {$a->version}.';
 $string['consent_terms_checkbox'] = 'Li e aceito os termos de utilização e tomo conhecimento do aviso de privacidade.';

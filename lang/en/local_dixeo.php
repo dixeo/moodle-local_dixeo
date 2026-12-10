@@ -106,7 +106,7 @@ You must not submit content that is unlawful or that you have no right to share.
 
 Dixeo may be unavailable if the service is suspended or if credits are exhausted. File synchronisation and AI jobs depend on the Dixeo service remaining available.
 
-If you do not agree, choose Exit. You will not be able to enter this course while Dixeo is enabled. You can withdraw your acceptance at any time in Dixeo configuration, under My preferences, and the course will ask you again. Withdrawal does not delete course work you have already created.
+If you do not agree, choose Exit. You will not be able to enter this course while Dixeo is enabled. You can withdraw your acceptance at any time in Dixeo preferences, and the course will ask you again. Withdrawal does not delete course work you have already created.
 
 Document version {$a->version}.';
 $string['consent_terms_checkbox'] = 'I have read and agree to the Terms of Use and acknowledge the Privacy Notice.';
