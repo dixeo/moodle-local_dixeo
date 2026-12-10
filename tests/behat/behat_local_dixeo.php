@@ -49,4 +49,16 @@ class behat_local_dixeo extends behat_base {
             );
         }
     }
+
+    /**
+     * Turn Dixeo on for the site and for the courses created after this step.
+     *
+     * Dixeo ships off, so a scenario that opens a Dixeo page or uses a Dixeo block turns it on first.
+     * New courses keep File Sync off.
+     *
+     * @Given /^Dixeo is on$/
+     */
+    public function dixeo_is_on(): void {
+        \testing_util::get_data_generator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
 }
