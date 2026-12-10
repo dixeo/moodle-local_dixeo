@@ -35,6 +35,16 @@ final class definition {
     /** @var string[] Tabs of the course settings modal a course setting can appear in, in tab order. */
     public const COURSE_TABS = ['filesync', 'tutor'];
 
+    /** @var string[] Cards of the Dixeo site page a Dixeo-level setting can appear in. */
+    public const SITE_CARDS = ['global', 'newcourses', 'newassign', 'designer'];
+
+    /** @var string[] Group icons the Dixeo site page ships. */
+    public const SITE_ICONS = ['dixeo', 'filesync', 'tutor', 'images', 'feedback', 'authorship', 'grading', 'course',
+        'certificate', 'lti', 'enrol'];
+
+    /** @var string[] Controls that replace the type's own control on the site page. */
+    public const CONTROLS = ['modules'];
+
     /**
      * Store one catalogue setting.
      *
@@ -63,6 +73,10 @@ final class definition {
      * @param string|null $editcapability Extra capability for writes below the Dixeo level, or null when none.
      * @param string|null $coursetab Course settings modal tab the course row appears in, or null when it has none.
      * @param string|null $courseblock Block, without the block_ prefix, that a course needs while this bool is On.
+     * @param array $site Placement on the Dixeo site page: card, order, group, icon, collapsed; empty when not shown.
+     * @param string|null $title String id, in the owning component, of the row title; null uses the shortname.
+     * @param string|null $description String id, in the owning component, of the row description; null uses the help.
+     * @param string|null $control One of {@see self::CONTROLS}, or null for the type's own control.
      */
     public function __construct(
         /** @var string Storage key, unique across all catalogue components. */
@@ -115,6 +129,14 @@ final class definition {
         private ?string $coursetab = null,
         /** @var string|null Block a course needs while this bool is On. */
         private ?string $courseblock = null,
+        /** @var array Placement on the Dixeo site page. */
+        private array $site = [],
+        /** @var string|null String id of the row title. */
+        private ?string $title = null,
+        /** @var string|null String id of the row description. */
+        private ?string $description = null,
+        /** @var string|null Control that replaces the type's own control. */
+        private ?string $control = null,
     ) {
     }
 
@@ -263,6 +285,19 @@ final class definition {
             }
             $courseblock = $raw['courseblock'];
         }
+        $site = self::require_site_placement($key, $raw, $levels, $raw['sensitive']);
+        $title = self::optional_string_id($key, $raw, 'title');
+        $description = self::optional_string_id($key, $raw, 'description');
+        $control = null;
+        if (array_key_exists('control', $raw)) {
+            if (!is_string($raw['control']) || !in_array($raw['control'], self::CONTROLS, true)) {
+                throw new \coding_exception("Dixeo setting \"{$key}\" has unknown control.");
+            }
+            if (!in_array($type, ['text', 'textarea'], true)) {
+                throw new \coding_exception("Dixeo setting \"{$key}\" can declare the modules control only for text.");
+            }
+            $control = $raw['control'];
+        }
 
         return new self(
             $key,
@@ -290,7 +325,83 @@ final class definition {
             $editcapability,
             $coursetab,
             $courseblock,
+            $site,
+            $title,
+            $description,
+            $control,
         );
+    }
+
+    /**
+     * Placement of a row on the Dixeo site page, validated.
+     *
+     * @param string $key Catalogue key, used in errors.
+     * @param array $raw Catalogue row.
+     * @param array $levels Levels of the setting.
+     * @param bool $sensitive Whether the value is sensitive.
+     * @return array Card, order, group, icon and collapsed; empty when the setting is not on the page.
+     */
+    private static function require_site_placement(string $key, array $raw, array $levels, bool $sensitive): array {
+        $fields = ['siteorder', 'sitegroup', 'siteicon', 'sitecollapsed'];
+        if (!array_key_exists('sitecard', $raw)) {
+            foreach ($fields as $field) {
+                if (array_key_exists($field, $raw)) {
+                    throw new \coding_exception("Dixeo setting \"{$key}\" declares {$field} without sitecard.");
+                }
+            }
+            return [];
+        }
+        if (!is_string($raw['sitecard']) || !in_array($raw['sitecard'], self::SITE_CARDS, true)) {
+            throw new \coding_exception("Dixeo setting \"{$key}\" has unknown sitecard.");
+        }
+        if (!in_array('dixeo', $levels, true)) {
+            throw new \coding_exception("Dixeo setting \"{$key}\" can declare sitecard only with the Dixeo level.");
+        }
+        // The site page renders values into its HTML.
+        if ($sensitive) {
+            throw new \coding_exception("Dixeo setting \"{$key}\" is sensitive and cannot be on the site page.");
+        }
+        $order = $raw['siteorder'] ?? 0;
+        if (!is_int($order)) {
+            throw new \coding_exception("Dixeo setting \"{$key}\" must declare siteorder as an integer.");
+        }
+        $group = null;
+        if (array_key_exists('sitegroup', $raw)) {
+            if (!is_string($raw['sitegroup']) || !preg_match('/^[a-z][a-z0-9_]*$/', $raw['sitegroup'])) {
+                throw new \coding_exception("Dixeo setting \"{$key}\" must declare sitegroup as a group id.");
+            }
+            $group = $raw['sitegroup'];
+        }
+        $icon = null;
+        if (array_key_exists('siteicon', $raw)) {
+            if (!is_string($raw['siteicon']) || !in_array($raw['siteicon'], self::SITE_ICONS, true)) {
+                throw new \coding_exception("Dixeo setting \"{$key}\" has unknown siteicon.");
+            }
+            $icon = $raw['siteicon'];
+        }
+        $collapsed = $raw['sitecollapsed'] ?? false;
+        if (!is_bool($collapsed)) {
+            throw new \coding_exception("Dixeo setting \"{$key}\" must declare sitecollapsed as a boolean.");
+        }
+        return ['card' => $raw['sitecard'], 'order' => $order, 'group' => $group, 'icon' => $icon, 'collapsed' => $collapsed];
+    }
+
+    /**
+     * An optional string id field, validated.
+     *
+     * @param string $key Catalogue key, used in errors.
+     * @param array $raw Catalogue row.
+     * @param string $field Field name.
+     * @return string|null
+     */
+    private static function optional_string_id(string $key, array $raw, string $field): ?string {
+        if (!array_key_exists($field, $raw)) {
+            return null;
+        }
+        if (!is_string($raw[$field]) || !preg_match('/^[a-z][a-z0-9_:]*$/', $raw[$field])) {
+            throw new \coding_exception("Dixeo setting \"{$key}\" must declare {$field} as a string id.");
+        }
+        return $raw[$field];
     }
 
     /**
@@ -736,5 +847,77 @@ final class definition {
      */
     public function get_course_block(): ?string {
         return $this->courseblock;
+    }
+
+    /**
+     * Card of the Dixeo site page the row appears in, or null when it is not on the page.
+     *
+     * @return string|null One of {@see self::SITE_CARDS}.
+     */
+    public function get_site_card(): ?string {
+        return $this->site['card'] ?? null;
+    }
+
+    /**
+     * Order of the row inside its card. Groups follow the order of their first row.
+     *
+     * @return int
+     */
+    public function get_site_order(): int {
+        return (int) ($this->site['order'] ?? 0);
+    }
+
+    /**
+     * Group id of the row inside its card: the declared group, else the subcategory, else the feature.
+     *
+     * @return string
+     */
+    public function get_site_group(): string {
+        return $this->site['group'] ?? ($this->sub !== '' ? $this->sub : $this->feature);
+    }
+
+    /**
+     * Icon of the row's group, or null when the row leaves it to the other rows of the group.
+     *
+     * @return string|null One of {@see self::SITE_ICONS}.
+     */
+    public function get_site_icon(): ?string {
+        return $this->site['icon'] ?? null;
+    }
+
+    /**
+     * Whether the row's group stays behind the card's "more" link.
+     *
+     * @return bool
+     */
+    public function is_site_collapsed(): bool {
+        return !empty($this->site['collapsed']);
+    }
+
+    /**
+     * String id, in the owning component, of the row title, or null to use the shortname.
+     *
+     * @return string|null
+     */
+    public function get_title(): ?string {
+        return $this->title;
+    }
+
+    /**
+     * String id, in the owning component, of the row description, or null to use the help.
+     *
+     * @return string|null
+     */
+    public function get_description(): ?string {
+        return $this->description;
+    }
+
+    /**
+     * Control that replaces the type's own control, or null.
+     *
+     * @return string|null One of {@see self::CONTROLS}.
+     */
+    public function get_control(): ?string {
+        return $this->control;
     }
 }

@@ -20,7 +20,7 @@ use local_dixeo\external\service_factory;
 use local_dixeo\service\consent_service;
 use local_dixeo\service\course_dixeo_service;
 use local_dixeo\service\settings_access;
-use local_dixeo\settings\catalogue;
+use local_dixeo\settings\definition;
 use renderable;
 use renderer_base;
 use templatable;
@@ -169,47 +169,37 @@ class course_settings_modal implements renderable, templatable {
             : fn(string $capability): bool => has_capability($capability, $this->context);
         $termscurrent = (new consent_service())->terms_current((int) $USER->id);
 
-        $master = $cards->rows([
-            ['local_dixeo', 'enabled', 'coursesettings_enabled', 'coursesettings_enabled_desc'],
-        ]);
-
-        $filesync = $cards->rows([
-            ['local_dixeo', 'filesync_enabled', 'sitesettings_courses_filesync', 'coursesettings_filesync_desc'],
-        ]);
-        $cansync = $can('local/dixeo:syncfiles');
-        foreach ($filesync as &$row) {
-            $row['disabled'] = !$cansync;
+        $service = new course_dixeo_service();
+        $definitions = $service->course_definitions();
+        $master = $cards->rows([$definitions[course_dixeo_service::ENABLED]]);
+        if ($master) {
+            // The switch title states the course's Dixeo state; the modal script swaps it as the switch moves.
+            $master[0]['titleon'] = get_string('coursesettings_enabled', 'local_dixeo');
+            $master[0]['titleoff'] = get_string('coursesettings_disabled', 'local_dixeo');
+            $master[0]['title'] = $master[0]['checked'] ? $master[0]['titleon'] : $master[0]['titleoff'];
         }
-        unset($row);
-
-        $tutor = $cards->rows([
-            ['block_dixeo_tutor', 'tutor_enabled', 'sitesettings_courses_tutor', 'sitesettings_courses_tutor_desc'],
-            ['block_dixeo_tutor', 'enabledmodes', 'sitesettings_courses_modes', 'sitesettings_courses_modes_desc'],
-        ]);
-        // With the tutor off, the other tutor rows are hidden.
-        foreach ($tutor as $index => &$row) {
-            if ($index > 0) {
-                $row['requires'] = $tutor[0]['field'];
-                $row['hidden'] = !$tutor[0]['checked'];
+        $bytab = [];
+        foreach ($definitions as $key => $definition) {
+            if ($key !== course_dixeo_service::ENABLED) {
+                $bytab[$definition->get_course_tab()][] = $definition;
             }
         }
-        unset($row);
+        $cansync = $can('local/dixeo:syncfiles');
 
         // File Sync turns Off on save when the user may not start it: an existing course where it is
         // not running yet, or a new course. A setting that needs a block turns Off when the user may
         // not add that block and the course does not have it.
         $running = !$isnew && service_factory::get_file_sync_service()->is_enabled((int) $this->context->instanceid);
         $filesyncdeclined = !($cansync && $termscurrent) && !$running;
-        $catalogue = catalogue::load();
-        $declined = function (array $rows) use ($catalogue, $can, $isnew, $filesyncdeclined): array {
+        $declined = function (array $members, array $rows) use ($can, $isnew, $filesyncdeclined): array {
             global $DB;
             $entries = [];
-            foreach ($rows as $row) {
-                [, $key] = explode('__', $row['field'], 2);
-                $block = isset($catalogue[$key]) ? $catalogue[$key]->get_course_block() : null;
-                if ($row['field'] === site_settings_cards::field('local_dixeo', 'filesync_enabled')) {
+            foreach ($members as $index => $definition) {
+                $field = $rows[$index]['field'];
+                $block = $definition->get_course_block();
+                if ($definition->get_component() === 'local_dixeo' && $definition->get_key() === 'filesync_enabled') {
                     if ($filesyncdeclined) {
-                        $entries[] = ['field' => $row['field'], 'kind' => 'filesync',
+                        $entries[] = ['field' => $field, 'kind' => 'filesync',
                             'text' => get_string('coursesettings_filesync_declined', 'local_dixeo')];
                     }
                 } else if ($block !== null && !$can("block/{$block}:addinstance")) {
@@ -218,7 +208,7 @@ class course_settings_modal implements renderable, templatable {
                         ['blockname' => $block, 'parentcontextid' => $this->context->id]
                     );
                     if (!$present) {
-                        $entries[] = ['field' => $row['field'], 'kind' => 'block',
+                        $entries[] = ['field' => $field, 'kind' => 'block',
                             'text' => get_string('coursesettings_tutor_declined', 'local_dixeo')];
                     }
                 }
@@ -227,18 +217,40 @@ class course_settings_modal implements renderable, templatable {
         };
 
         $tabs = [];
-        if ($filesync) {
-            // Sync now starts disabled while File Sync is off; the modal keeps it in step with the switch.
-            $tabs[] = ['id' => 'filesync', 'iconfilesync' => true, 'rows' => $filesync, 'filesync' => !$isnew,
-                'cansync' => $cansync, 'filesyncon' => !empty($filesync[0]['checked']),
-                'canreadstatus' => !$isnew && settings_access::can_read_sync_status($this->context),
-                'declined' => $declined($filesync),
-                'label' => get_string('sitesettings_global_filesync', 'local_dixeo')];
-        }
-        if ($tutor) {
-            $tabs[] = ['id' => 'tutor', 'icontutor' => true, 'rows' => $tutor, 'filesync' => false,
-                'cansync' => false, 'declined' => $declined($tutor),
-                'label' => get_string('sitesettings_global_tutor', 'local_dixeo')];
+        foreach (self::TAB_LABELS as $tabid => $label) {
+            $members = $bytab[$tabid] ?? [];
+            if (!$members) {
+                continue;
+            }
+            // The tab's switch first, then its other rows.
+            usort($members, fn(definition $a, definition $b): int => [
+                $a->get_type() !== 'bool', $a->get_component(), $a->get_key(),
+            ] <=> [
+                $b->get_type() !== 'bool', $b->get_component(), $b->get_key(),
+            ]);
+            $rows = $cards->rows($members);
+            foreach ($rows as $index => &$row) {
+                $capability = $members[$index]->get_edit_capability();
+                if ($capability !== null && !$can($capability)) {
+                    $row['disabled'] = true;
+                }
+                // With the tab's switch off, its other rows are hidden.
+                if ($index > 0 && $rows[0]['isswitch'] && empty($row['requires'])) {
+                    $row['requires'] = $rows[0]['field'];
+                    $row['hidden'] = !$rows[0]['checked'];
+                }
+            }
+            unset($row);
+            $tab = ['id' => $tabid, 'icon' . $tabid => true, 'rows' => $rows, 'filesync' => false, 'cansync' => false,
+                'declined' => $declined($members, $rows), 'label' => get_string($label, 'local_dixeo')];
+            if ($tabid === 'filesync') {
+                // Sync now starts disabled while File Sync is off; the modal keeps it in step with the switch.
+                $tab['filesync'] = !$isnew;
+                $tab['cansync'] = $cansync;
+                $tab['filesyncon'] = !empty($rows[0]['checked']);
+                $tab['canreadstatus'] = !$isnew && settings_access::can_read_sync_status($this->context);
+            }
+            $tabs[] = $tab;
         }
         $ids = array_column($tabs, 'id');
         $current = in_array($this->tab, $ids, true) ? $this->tab : ($ids[0] ?? '');

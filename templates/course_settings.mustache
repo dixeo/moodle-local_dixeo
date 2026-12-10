@@ -26,7 +26,8 @@
     {
         "contextid": 30, "courseid": 3, "coursename": "Biology 101", "newcourse": false, "basis": "da39a3ee",
         "enableddefault": "0",
-        "master": {"field": "local_dixeo__enabled", "title": "Dixeo is enabled", "desc": "If Dixeo is turned off…",
+        "master": {"field": "local_dixeo__enabled", "title": "Dixeo is enabled", "titleon": "Dixeo is enabled",
+            "titleoff": "Dixeo is Off", "desc": "If Dixeo is turned off…",
             "value": "1", "isswitch": true, "checked": true, "initiallabel": "On", "changedlabel": "Changed, was On"},
         "hastabs": true,
         "tabs": [
@@ -41,7 +42,7 @@
 <div class="ldx-cm" data-region="local_dixeo-course-settings" data-contextid="{{contextid}}" data-courseid="{{courseid}}"
     data-basis="{{basis}}" data-enableddefault="{{enableddefault}}"{{#newcourse}} data-newcourse="1"{{/newcourse}}>
     {{#master}}
-    <div class="ldx-cm-card ldx-cm-master">
+    <div class="ldx-cm-card ldx-cm-master" data-titleon="{{titleon}}" data-titleoff="{{titleoff}}">
         {{> local_dixeo/site_settings_row }}
     </div>
     {{/master}}

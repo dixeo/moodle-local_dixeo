@@ -345,14 +345,12 @@ define([
         }
         const footer = element.querySelector('.modal-footer');
         const newcourse = root.dataset.newcourse === '1';
-        // Opened from the new-course form, the form's switch stands for Dixeo: the modal's own switch is hidden,
-        // takes the form's value as its starting value, and is never saved here.
+        // Opened from the new-course form, the Dixeo switch starts from the value the form keeps, and its new
+        // value goes back to the form with the other values when the modal is saved.
         const formmaster = formenabled === null ? null : root.querySelector(SELECTORS.master);
         if (formmaster) {
             formmaster.checked = formenabled;
             formmaster.defaultChecked = formenabled;
-            formmaster.disabled = true;
-            formmaster.closest('.ldx-cm-master').hidden = true;
         }
         const all = [...root.querySelectorAll(ROW.setting)];
         const inputs = all.filter((input) => !input.disabled);
@@ -409,13 +407,23 @@ define([
         const declines = (kind, input) => {
             if (newcourse) {
                 // The creator's own choices are checked: Dixeo turned on against the default, or a changed row.
-                const choice = (formenabled && root.dataset.enableddefault !== '1') || valueOf(input) !== defaults.get(input);
-                return Boolean(formenabled) && choice;
+                const on = master ? master.checked : Boolean(formenabled);
+                const choice = (on && root.dataset.enableddefault !== '1') || valueOf(input) !== defaults.get(input);
+                return on && choice;
             }
             if (!master || !master.checked) {
                 return false;
             }
             return kind === 'block' || initial.get(master) !== '1';
+        };
+
+        // The Dixeo switch title follows the switch: "Dixeo is enabled" or "Dixeo is Off".
+        const paintMasterTitle = () => {
+            const card = master ? master.closest('.ldx-cm-master') : null;
+            const title = card ? card.querySelector('.ldx-row-title') : null;
+            if (title) {
+                title.textContent = master.checked ? card.dataset.titleon : card.dataset.titleoff;
+            }
         };
 
         // Strings arrive asynchronously: only the latest refresh writes them.
@@ -425,6 +433,7 @@ define([
             refreshRows(root, changed);
             paintSyncNow();
             paintDeclined();
+            paintMasterTitle();
             const total = pending().length;
             footer.querySelector(SELECTORS.save).disabled = total === 0;
             const dots = [...root.querySelectorAll(SELECTORS.panel)].map((panel) => [
@@ -459,9 +468,11 @@ define([
                 return;
             }
             const nosync = root.querySelector(`${SELECTORS.declined}[data-kind="filesync"]`) !== null;
+            // A new course sends nothing when the modal is saved: its settings are applied when it is created.
+            const bodykey = (nosync ? 'coursesettings_confirmon_nosync' : 'coursesettings_confirmon') + (newcourse ? '_new' : '');
             const [title, body, yes] = await getStrings([
                 {key: 'coursesettings_confirmon_title', component: 'local_dixeo'},
-                {key: nosync ? 'coursesettings_confirmon_nosync' : 'coursesettings_confirmon', component: 'local_dixeo'},
+                {key: bodykey, component: 'local_dixeo'},
                 {key: 'coursesettings_confirmon_yes', component: 'local_dixeo'},
             ]);
             if (!await confirm({title, body, yes})) {
@@ -692,7 +703,7 @@ define([
                 });
                 close();
                 if (onsave) {
-                    onsave(chosen);
+                    onsave(chosen, master ? master.checked : null);
                 }
                 return;
             }

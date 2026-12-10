@@ -23,19 +23,20 @@ use local_dixeo\settings\definition;
 /**
  * The settings cards of the Dixeo site page, built from the settings catalogue.
  *
- * Every row edits one Dixeo-layer value. The same list drives the page and the save in
- * site_settings.php, so a field can only be saved when it is on the page. The course settings
- * modal builds its rows here too, with the values of its course.
+ * Every row edits one Dixeo-layer value. A setting places itself on the page with its catalogue
+ * fields (sitecard, siteorder, sitegroup, siteicon, sitecollapsed, title, description, control); the
+ * list of cards belongs to this page. The same list drives the page and the save in site_settings.php,
+ * so a field can only be saved when it is on the page. The course settings modal builds its rows here
+ * too, with the values of its course.
  *
  * @package    local_dixeo
  * @copyright  2026 Edunao SAS (contact@edunao.com)
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class site_settings_cards {
-    /** @var array<string, string> Option label string prefixes in local_dixeo, by catalogue key. */
+    /** @var array<string, string> Option label string prefixes of local_dixeo's own settings, by catalogue key. */
     private const LABEL_PREFIXES = [
         'filesync_pill' => 'sitesettings_global_pill_',
-        'displaymode' => 'sitesettings_global_tutor_opens_',
         'image_generation_course_mode' => 'sitesettings_global_image_',
         'image_generation_section_mode' => 'sitesettings_global_image_',
         'image_generation_content_mode' => 'sitesettings_global_image_',
@@ -69,173 +70,91 @@ class site_settings_cards {
     }
 
     /**
-     * The cards, their groups and rows.
+     * The cards of the page, in order, with their own strings (local_dixeo).
      *
-     * A row is [component, key, title, description]. A title or description that is null comes
-     * from the catalogue (the setting's short name and help strings); otherwise it is a string
-     * of local_dixeo. A card lists groups, each with an icon, a title (a local_dixeo string, or
-     * [string, component]) and rows. A collapsed group stays hidden until the card's "more"
-     * link is clicked; rows that depend on a switch show with that switch, not the link.
+     * A card with a "more" string shows a link that reveals its collapsed groups.
      *
      * @return array[]
      */
-    private static function spec(): array {
+    private static function cards(): array {
         return [
-            [
-                'id' => 'global',
-                'title' => 'sitesettings_global',
-                'desc' => 'sitesettings_global_desc',
-                'badge' => 'live',
-                'tip' => 'sitesettings_badge_live_tip',
-                'groups' => [
-                    ['icon' => 'filesync', 'title' => 'sitesettings_global_filesync', 'rows' => [
-                        ['local_dixeo', 'filesync_pill', 'sitesettings_global_pill', 'sitesettings_global_pill_desc'],
-                    ]],
-                    ['icon' => 'tutor', 'title' => 'sitesettings_global_tutor', 'rows' => [
-                        ['block_dixeo_tutor', 'excludedmodules', 'sitesettings_global_tutor_hide',
-                            'sitesettings_global_tutor_hide_desc'],
-                        ['block_dixeo_tutor', 'displaymode', 'sitesettings_global_tutor_opens',
-                            'sitesettings_global_tutor_opens_desc'],
-                    ]],
-                    ['icon' => 'images', 'title' => 'sitesettings_global_images', 'rows' => [
-                        ['local_dixeo', 'image_generation_course_mode', 'sitesettings_global_image_course',
-                            'sitesettings_global_image_course_desc'],
-                        ['local_dixeo', 'image_generation_section_mode', 'sitesettings_global_image_section',
-                            'sitesettings_global_image_section_desc'],
-                        ['local_dixeo', 'image_generation_content_mode', 'sitesettings_global_image_content',
-                            'sitesettings_global_image_content_desc'],
-                    ]],
-                ],
-            ],
-            [
-                'id' => 'newcourses',
-                'title' => 'sitesettings_courses',
-                'desc' => 'sitesettings_courses_desc',
-                'badge' => 'copy',
-                'tip' => 'sitesettings_badge_copy_tip',
-                'groups' => [
-                    ['icon' => 'dixeo', 'title' => 'sitesettings_courses_dixeo', 'rows' => [
-                        ['local_dixeo', 'enabled_default', 'sitesettings_courses_enabled', 'sitesettings_courses_enabled_desc'],
-                    ]],
-                    ['icon' => 'filesync', 'title' => 'sitesettings_global_filesync', 'rows' => [
-                        ['local_dixeo', 'filesync_enabled_default', 'sitesettings_courses_filesync',
-                            'sitesettings_courses_filesync_desc'],
-                    ]],
-                    ['icon' => 'tutor', 'title' => 'sitesettings_global_tutor', 'rows' => [
-                        ['block_dixeo_tutor', 'tutor_enabled_default', 'sitesettings_courses_tutor',
-                            'sitesettings_courses_tutor_desc'],
-                        ['block_dixeo_tutor', 'enabledmodes_default', 'sitesettings_courses_modes',
-                            'sitesettings_courses_modes_desc'],
-                    ]],
-                ],
-            ],
-            [
-                'id' => 'newassign',
-                'title' => 'sitesettings_assign',
-                'desc' => 'sitesettings_assign_desc',
-                'badge' => 'copy',
-                'tip' => 'sitesettings_badge_copy_assign_tip',
-                'more' => 'sitesettings_assign_more',
-                'groups' => [
-                    ['icon' => 'feedback', 'title' => ['settings_subcategory_feedback', 'plagiarism_dixeo'], 'rows' => [
-                        ['plagiarism_dixeo', 'assignment_feedback_enabled', 'sitesettings_assign_feedback',
-                            'sitesettings_assign_feedback_desc'],
-                        ['plagiarism_dixeo', 'assign_trigger', 'sitesettings_assign_trigger',
-                            'sitesettings_assign_trigger_desc'],
-                        ['plagiarism_dixeo', 'student_disclosure', 'sitesettings_assign_notice',
-                            'sitesettings_assign_notice_desc'],
-                    ]],
-                    ['icon' => 'authorship', 'title' => ['settings_subcategory_authorship', 'plagiarism_dixeo'],
-                        'collapsed' => true, 'rows' => [
-                        ['plagiarism_dixeo', 'authorship_enabled', 'sitesettings_assign_authorship',
-                            'sitesettings_assign_authorship_desc'],
-                        ['plagiarism_dixeo', 'verification_test', 'sitesettings_assign_quiz',
-                            'sitesettings_assign_quiz_desc'],
-                        ['plagiarism_dixeo', 'authorship_threshold', 'sitesettings_assign_threshold',
-                            'sitesettings_assign_threshold_desc'],
-                        ['plagiarism_dixeo', 'show_initial_score', 'sitesettings_assign_showinitial',
-                            'sitesettings_assign_showinitial_desc'],
-                        ['plagiarism_dixeo', 'show_test_score', 'sitesettings_assign_showquiz',
-                            'sitesettings_assign_showquiz_desc'],
-                        ['plagiarism_dixeo', 'show_final_score', 'sitesettings_assign_showfinal',
-                            'sitesettings_assign_showfinal_desc'],
-                    ]],
-                    ['icon' => 'grading', 'title' => ['settings_subcategory_grading', 'plagiarism_dixeo'],
-                        'collapsed' => true, 'rows' => [
-                        ['plagiarism_dixeo', 'grading_enabled', 'sitesettings_assign_grading',
-                            'sitesettings_assign_grading_desc'],
-                    ]],
-                ],
-            ],
-            [
-                'id' => 'designer',
-                'title' => 'sitesettings_designer',
-                'desc' => 'sitesettings_designer_desc',
-                'more' => 'sitesettings_designer_more',
-                'groups' => [
-                    ['icon' => 'course', 'title' => 'sitesettings_designer_group_courses', 'rows' => [
-                        ['block_dixeo_designer', 'categoryname', 'sitesettings_designer_category',
-                            'sitesettings_designer_category_desc'],
-                        ['block_dixeo_designer', 'coursetemplate', 'sitesettings_designer_template',
-                            'sitesettings_designer_template_desc'],
-                    ]],
-                    ['icon' => 'certificate', 'title' => ['settings_subcategory_certificate', 'block_dixeo_designer'],
-                        'collapsed' => true, 'rows' => [
-                        ['block_dixeo_designer', 'certificate_generation', 'sitesettings_designer_certificate',
-                            'sitesettings_designer_certificate_desc'],
-                        ['block_dixeo_designer', 'certificate_template', 'sitesettings_designer_certtemplate',
-                            'sitesettings_designer_certtemplate_desc'],
-                        ['block_dixeo_designer', 'certificate_location', 'sitesettings_designer_certlocation',
-                            'sitesettings_designer_certlocation_desc'],
-                    ]],
-                    ['icon' => 'lti', 'title' => ['settings_subcategory_lti', 'block_dixeo_designer'],
-                        'collapsed' => true, 'rows' => [
-                        ['block_dixeo_designer', 'lti_publication_enabled', 'sitesettings_designer_lti',
-                            'sitesettings_designer_lti_desc'],
-                        ['block_dixeo_designer', 'lti_maxenrolled', 'sitesettings_designer_ltimax',
-                            'sitesettings_designer_ltimax_desc'],
-                        ['block_dixeo_designer', 'lti_membersync', 'sitesettings_designer_ltisync',
-                            'sitesettings_designer_ltisync_desc'],
-                        ['block_dixeo_designer', 'lti_membersyncmode', 'sitesettings_designer_ltisyncmode',
-                            'sitesettings_designer_ltisyncmode_desc'],
-                    ]],
-                    ['icon' => 'enrol', 'title' => ['settings_subcategory_selfenrol', 'block_dixeo_designer'],
-                        'collapsed' => true, 'rows' => [
-                        ['block_dixeo_designer', 'self_enrol_configure', 'sitesettings_designer_selfenrol',
-                            'sitesettings_designer_selfenrol_desc'],
-                        ['block_dixeo_designer', 'self_enrol_generate_key', 'sitesettings_designer_enrolkey',
-                            'sitesettings_designer_enrolkey_desc'],
-                    ]],
-                ],
-            ],
+            ['id' => 'global', 'title' => 'sitesettings_global', 'desc' => 'sitesettings_global_desc',
+                'badge' => 'live', 'tip' => 'sitesettings_badge_live_tip'],
+            ['id' => 'newcourses', 'title' => 'sitesettings_courses', 'desc' => 'sitesettings_courses_desc',
+                'badge' => 'copy', 'tip' => 'sitesettings_badge_copy_tip'],
+            ['id' => 'newassign', 'title' => 'sitesettings_assign', 'desc' => 'sitesettings_assign_desc',
+                'badge' => 'copy', 'tip' => 'sitesettings_badge_copy_assign_tip', 'more' => 'sitesettings_assign_more'],
+            ['id' => 'designer', 'title' => 'sitesettings_designer', 'desc' => 'sitesettings_designer_desc',
+                'more' => 'sitesettings_designer_more'],
         ];
+    }
+
+    /**
+     * Settings on the page, in page order: by card, then by order inside the card.
+     *
+     * @return definition[]
+     */
+    private function page_definitions(): array {
+        $cards = array_flip(array_column(self::cards(), 'id'));
+        $definitions = array_filter(
+            $this->definitions(),
+            fn(definition $definition): bool => isset($cards[(string) $definition->get_site_card()])
+        );
+        usort($definitions, fn(definition $a, definition $b): int => [
+            $cards[$a->get_site_card()], $a->get_site_order(), $a->get_component(), $a->get_key(),
+        ] <=> [
+            $cards[$b->get_site_card()], $b->get_site_order(), $b->get_component(), $b->get_key(),
+        ]);
+        return $definitions;
     }
 
     /**
      * Data for the cards in templates/site_settings_card.mustache.
      *
-     * A card or row whose plugin is not installed is left out.
+     * Rows are grouped by component and group id, and groups follow the order of their first row.
+     * A card with no row is left out.
      *
      * @return array[]
+     * @throws \coding_exception When the rows of a group disagree on its icon or on being collapsed.
      */
     public function export(): array {
+        $bycard = [];
+        foreach ($this->page_definitions() as $definition) {
+            $group = $definition->get_component() . '/' . $definition->get_site_group();
+            $bycard[$definition->get_site_card()][$group][] = $definition;
+        }
+
         $cards = [];
-        foreach (self::spec() as $card) {
+        foreach (self::cards() as $card) {
             $groups = [];
             $hasmore = false;
-            foreach ($card['groups'] as $group) {
-                $rows = $this->rows($group['rows']);
-                if ($rows) {
-                    $collapsed = !empty($group['collapsed']);
-                    $hasmore = $hasmore || $collapsed;
-                    [$string, $component] = is_array($group['title']) ? $group['title'] : [$group['title'], 'local_dixeo'];
-                    $groups[] = [
-                        'title' => get_string($string, $component),
-                        'icon' . $group['icon'] => true,
-                        'rows' => $rows,
-                        'collapsed' => $collapsed,
-                    ];
+            foreach ($bycard[$card['id']] ?? [] as $members) {
+                $icon = null;
+                $collapsed = $members[0]->is_site_collapsed();
+                foreach ($members as $definition) {
+                    $rowicon = $definition->get_site_icon();
+                    if ($rowicon !== null && $icon !== null && $rowicon !== $icon) {
+                        throw new \coding_exception(
+                            "Dixeo setting \"{$definition->get_key()}\" has another icon than its group."
+                        );
+                    }
+                    $icon = $icon ?? $rowicon;
+                    if ($definition->is_site_collapsed() !== $collapsed) {
+                        throw new \coding_exception(
+                            "Dixeo setting \"{$definition->get_key()}\" disagrees with its group on sitecollapsed."
+                        );
+                    }
                 }
+                $hasmore = $hasmore || $collapsed;
+                $group = [
+                    'title' => self::group_title($members[0]),
+                    'rows' => $this->rows($members),
+                    'collapsed' => $collapsed,
+                ];
+                if ($icon !== null) {
+                    $group['icon' . $icon] = true;
+                }
+                $groups[] = $group;
             }
             if (!$groups) {
                 continue;
@@ -248,7 +167,7 @@ class site_settings_cards {
                 'badgecopy' => ($card['badge'] ?? '') === 'copy',
                 'tip' => isset($card['tip']) ? get_string($card['tip'], 'local_dixeo') : '',
                 'groups' => $groups,
-                'more' => $hasmore ? get_string($card['more'], 'local_dixeo') : null,
+                'more' => $hasmore && isset($card['more']) ? get_string($card['more'], 'local_dixeo') : null,
             ];
         }
         return $cards;
@@ -261,26 +180,38 @@ class site_settings_cards {
      */
     public function fields(): array {
         $fields = [];
-        foreach (self::spec() as $card) {
-            $specs = [];
-            foreach ($card['groups'] as $group) {
-                $specs = array_merge($specs, $group['rows']);
-            }
-            foreach ($specs as [$component, $key]) {
-                $definition = $this->definition($component, $key);
-                if ($definition === null) {
-                    continue;
-                }
-                $type = self::is_modules($definition) ? 'modules' : $definition->get_type();
-                $allowed = match ($type) {
-                    'modules' => array_map('strval', array_keys(self::activity_types())),
-                    'select', 'multiselect' => array_map('strval', $definition->get_options()),
-                    default => null,
-                };
-                $fields[self::field($component, $key)] = [$component, $key, $type, $allowed];
-            }
+        foreach ($this->page_definitions() as $definition) {
+            $type = self::type_of($definition);
+            $allowed = match ($type) {
+                'modules' => array_map('strval', array_keys(self::activity_types())),
+                'select', 'multiselect' => array_map('strval', $definition->get_options()),
+                default => null,
+            };
+            $fields[self::field($definition->get_component(), $definition->get_key())] = [
+                $definition->get_component(),
+                $definition->get_key(),
+                $type,
+                $allowed,
+            ];
         }
         return $fields;
+    }
+
+    /**
+     * Title of a group: settings_subcategory_<id>, else settings_category_<id>, in the owning component.
+     *
+     * @param definition $definition First row of the group.
+     * @return string
+     */
+    private static function group_title(definition $definition): string {
+        $component = $definition->get_component();
+        $group = $definition->get_site_group();
+        foreach (['settings_subcategory_', 'settings_category_'] as $prefix) {
+            if (get_string_manager()->string_exists($prefix . $group, $component)) {
+                return get_string($prefix . $group, $component);
+            }
+        }
+        return $group;
     }
 
     /**
@@ -312,31 +243,24 @@ class site_settings_cards {
     }
 
     /**
-     * Template rows for a list of row specs.
+     * Template rows for catalogue entries.
      *
-     * @param array $specs Rows as [component, key, title, description].
+     * @param definition[] $definitions Catalogue entries, in display order.
      * @return array[]
      */
-    public function rows(array $specs): array {
-        $rows = [];
-        foreach ($specs as [$component, $key, $title, $desc]) {
-            $definition = $this->definition($component, $key);
-            if ($definition !== null) {
-                $rows[] = $this->row($definition, $title, $desc);
-            }
-        }
-        return $rows;
+    public function rows(array $definitions): array {
+        return array_map(fn(definition $definition): array => $this->row($definition), array_values($definitions));
     }
 
     /**
      * Template data for one row.
      *
+     * The title and description are the setting's own strings, else its short name and help.
+     *
      * @param definition $definition Catalogue entry.
-     * @param string|null $title local_dixeo string, or null for the catalogue short name.
-     * @param string|null $desc local_dixeo string, or null for the catalogue help.
      * @return array
      */
-    private function row(definition $definition, ?string $title, ?string $desc): array {
+    private function row(definition $definition): array {
         $component = $definition->get_component();
         $key = $definition->get_key();
         $field = self::field($component, $key);
@@ -346,15 +270,13 @@ class site_settings_cards {
             : $config->get($component, $key, $this->context)->get_value();
         $this->values[$field] = $value;
 
-        $type = self::is_modules($definition) ? 'modules' : $definition->get_type();
+        $type = self::type_of($definition);
+        $title = $definition->get_title();
+        $desc = $definition->get_description();
         $row = [
             'field' => $field,
-            'title' => $title !== null
-                ? get_string($title, 'local_dixeo')
-                : self::catalogue_string($component, $definition->get_shortname()),
-            'desc' => $desc !== null
-                ? get_string($desc, 'local_dixeo')
-                : self::catalogue_string($component, $definition->get_help(), ''),
+            'title' => self::catalogue_string($component, $title ?? $definition->get_shortname()),
+            'desc' => self::catalogue_string($component, $desc ?? $definition->get_help(), ''),
             'value' => $value,
             'isswitch' => $type === 'bool',
             'checked' => $value === '1',
@@ -399,8 +321,11 @@ class site_settings_cards {
             $default = $config->get($component, $parent, \context_system::instance())->get_value();
             $defaults = array_filter(array_map('trim', explode(',', $default)), 'strlen');
             $names = array_values(array_intersect_key($this->option_labels($definition, $type), array_flip($defaults)));
-            $row['defaultlabel'] = get_string('coursesettings_default', 'local_dixeo',
-                $names ? implode(', ', $names) : get_string('sitesettings_none', 'local_dixeo'));
+            $row['defaultlabel'] = get_string(
+                'coursesettings_default',
+                'local_dixeo',
+                $names ? implode(', ', $names) : get_string('sitesettings_none', 'local_dixeo')
+            );
         }
 
         // A row whose parent switch is off is hidden, here and in the page script.
@@ -460,29 +385,27 @@ class site_settings_cards {
     }
 
     /**
-     * Whether this is the tutor's list of activity types, edited as a multiselect of installed modules.
+     * Row type: the catalogue type, or the control that replaces it.
      *
      * @param definition $definition Catalogue entry.
-     * @return bool
+     * @return string
      */
-    private static function is_modules(definition $definition): bool {
-        return $definition->get_component() === 'block_dixeo_tutor' && $definition->get_key() === 'excludedmodules';
+    private static function type_of(definition $definition): string {
+        return $definition->get_control() ?? $definition->get_type();
     }
 
     /**
-     * Catalogue entry, or null when its plugin is not installed.
+     * Catalogue entries by component/key.
      *
-     * @param string $component Frankenstyle component.
-     * @param string $key Catalogue key.
-     * @return definition|null
+     * @return array<string, definition>
      */
-    private function definition(string $component, string $key): ?definition {
+    private function definitions(): array {
         if ($this->definitions === null) {
             $this->definitions = [];
             foreach (catalogue::load() as $definition) {
                 $this->definitions[$definition->get_component() . '/' . $definition->get_key()] = $definition;
             }
         }
-        return $this->definitions[$component . '/' . $key] ?? null;
+        return $this->definitions;
     }
 }
