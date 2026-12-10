@@ -322,6 +322,30 @@ final class config_test extends \advanced_testcase {
     }
 
     /**
+     * The Dixeo layer of the switch reads the site value, not the new-course default.
+     */
+    public function test_system_layer_of_the_switch_reads_the_site_value_not_the_new_course_default(): void {
+        $this->setAdminUser();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+        $system = \context_system::instance();
+        (new config())->set('local_dixeo', 'enabled_default', $system, '0', false);
+        $this->prime_catalogue_fixtures();
+
+        $rows = (new config())->get_layers($system);
+
+        $enabled = $this->layer_named($rows, 'enabled');
+        $this->assertSame('1', $enabled['value']);
+        $this->assertSame(resolver::LAYER_DIXEO, $enabled['source']);
+        $this->assertSame([resolver::LAYER_DIXEO], array_column($enabled['layers'], 'level'));
+        $dixeo = $this->layer_level($enabled, resolver::LAYER_DIXEO);
+        $this->assertSame('1', $dixeo['value']);
+        $this->assertSame('1', $dixeo['stored']);
+        $this->assertTrue($dixeo['customised']);
+        $this->assertSame((new config())->get('local_dixeo', 'enabled', $system)->get_value(), $enabled['value']);
+        $this->assertSame('0', $this->layer_named($rows, 'enabled_default')['value']);
+    }
+
+    /**
      * A Dixeo value is customised when it differs from the catalogue default, and not when it matches.
      */
     public function test_dixeo_layer_is_customised_only_when_it_differs_from_the_default(): void {

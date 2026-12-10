@@ -28,13 +28,17 @@ namespace local_dixeo\hook;
 use local_dixeo\api\client;
 use local_dixeo\external\service_factory;
 use local_dixeo\output\course_settings_modal;
+use local_dixeo\service\course_rights_fixture_trait;
 use local_dixeo\service\file_sync_service;
 use local_dixeo\service\plugin_installation_service;
+use local_dixeo\service\settings_access;
 
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
+require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/course/tests/fixtures/testable_course_edit_form.php');
+require_once($CFG->dirroot . '/local/dixeo/tests/service/course_rights_fixture_trait.php');
 
 /**
  * Course form tests for the Dixeo section.
@@ -42,6 +46,8 @@ require_once($CFG->dirroot . '/course/tests/fixtures/testable_course_edit_form.p
  * @covers \local_dixeo\hook\course_edit_form
  */
 final class course_edit_form_test extends \advanced_testcase {
+    use course_rights_fixture_trait;
+
     public function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
@@ -70,16 +76,18 @@ final class course_edit_form_test extends \advanced_testcase {
 
         $this->assertTrue($mform->elementExists(course_edit_form::HEADER));
         $this->assertSame(
-            get_string('coursesettings_title', 'local_dixeo'),
+            get_string('settings_category', 'local_dixeo'),
             $mform->getElement(course_edit_form::HEADER)->toHtml()
         );
         $this->assertSame(
             [course_edit_form::HEADER, course_edit_form::SUMMARY, course_edit_form::OPEN_BUTTON],
             $this->dixeo_elements($mform)
         );
+        $summary = $mform->getElement(course_edit_form::SUMMARY)->toHtml();
+        $this->assertStringContainsString(get_string('coursesettings_title', 'local_dixeo'), $summary);
         $this->assertStringContainsString(
             s(course_settings_modal::summary_line(\context_course::instance($course->id))),
-            $mform->getElement(course_edit_form::SUMMARY)->toHtml()
+            $summary
         );
         $this->assertFalse($mform->elementExists('local_dixeo_enabled'));
         $this->assertFalse($mform->elementExists('local_dixeo_filesync_enabled'));
@@ -87,7 +95,7 @@ final class course_edit_form_test extends \advanced_testcase {
 
         $button = $mform->getElement(course_edit_form::OPEN_BUTTON);
         $this->assertSame('button', $button->getAttribute('type'));
-        $this->assertStringContainsString(get_string('settings_button', 'local_dixeo'), $button->getValue());
+        $this->assertStringContainsString(get_string('coursesettings_open', 'local_dixeo'), $button->getValue());
         $this->assertStringContainsString('local-dixeo-settings-logo', $button->getValue());
         $this->assertStringContainsString('width="16"', $button->getValue());
         $this->assertSame('local-dixeo-settings-open', $button->getAttribute('data-action'));
@@ -108,7 +116,8 @@ final class course_edit_form_test extends \advanced_testcase {
     }
 
     /**
-     * The new-course form has the Enable Dixeo switch with the new-course default, and the settings button.
+     * The new-course form keeps the Dixeo switch's new-course default in a hidden field, shows the summary, and
+     * has the settings button that opens the modal with the switch.
      */
     public function test_new_course_form_has_the_dixeo_switch(): void {
         global $DB;
@@ -130,10 +139,21 @@ final class course_edit_form_test extends \advanced_testcase {
 
         $this->assertTrue($mform->elementExists('fullname'));
         $this->assertSame(
-            [course_edit_form::HEADER, course_edit_form::ENABLED, course_edit_form::VALUES, course_edit_form::OPEN_BUTTON],
+            [
+                course_edit_form::HEADER,
+                course_edit_form::ENABLED,
+                course_edit_form::VALUES,
+                course_edit_form::SUMMARY,
+                course_edit_form::OPEN_BUTTON,
+            ],
             $this->dixeo_elements($mform)
         );
+        $this->assertSame('hidden', $mform->getElement(course_edit_form::ENABLED)->getType());
         $this->assertSame('1', (string) $mform->getElement(course_edit_form::ENABLED)->getValue());
+        $summary = $mform->getElement(course_edit_form::SUMMARY)->toHtml();
+        $this->assertStringContainsString(get_string('coursesettings_title', 'local_dixeo'), $summary);
+        $items = course_settings_modal::new_course_items();
+        $this->assertStringContainsString(s(course_settings_modal::new_course_summary($items)), $summary);
         $button = $mform->getElement(course_edit_form::OPEN_BUTTON);
         $this->assertSame('1', $button->getAttribute('data-newcourse'));
         $this->assertSame((string) $categorycontext->id, $button->getAttribute('data-contextid'));
@@ -214,6 +234,121 @@ final class course_edit_form_test extends \advanced_testcase {
         if ($tutor) {
             $this->assertSame('0', $config->get('block_dixeo_tutor', 'tutor_enabled', $context)->get_value());
         }
+    }
+
+    /**
+     * A creator who may configure the new course gets their switch and the modal values the catalogue accepts.
+     */
+    public function test_new_course_applies_the_creators_switch_and_allowed_values(): void {
+        global $DB;
+
+        $tutor = $this->prepare_new_course_rules('0', '0');
+        $category = $this->getDataGenerator()->create_category();
+        $categorycontext = \context_coursecat::instance($category->id);
+        $creator = $this->course_creator($category, ['moodle/course:update', 'local/dixeo:syncfiles']);
+        $this->assertTrue(settings_access::can_configure_new_course($categorycontext, (int) $creator->id));
+        $values = [
+            'local_dixeo/enabled' => '0',
+            'local_dixeo/filesync_enabled' => '1',
+            'local_dixeo/enabled_default' => '1',
+            'local_dixeo/nosuchkey' => '1',
+        ];
+        if ($tutor) {
+            $values['block_dixeo_tutor/tutor_enabled'] = 'yes';
+        }
+        $this->setUser($creator);
+
+        $course = $this->create_course_with_form($category, 1, json_encode($values));
+
+        $context = \context_course::instance($course->id);
+        $this->assertSame('1', $this->setting_value($context, 'local_dixeo/enabled'));
+        $this->assertSame('1', $this->setting_value($context, 'local_dixeo/filesync_enabled'));
+        $this->assertTrue($this->sync_running((int) $course->id));
+        $this->assertSame(
+            (int) $creator->id,
+            (int) $DB->get_field('local_dixeo_course_ai', 'enabledby', ['courseid' => $course->id])
+        );
+        $this->assertSame(
+            '0',
+            service_factory::get_settings_config()->get('local_dixeo', 'enabled_default', \context_system::instance())->get_value()
+        );
+        foreach (['enabled_default', 'nosuchkey'] as $name) {
+            $this->assertFalse($DB->record_exists('local_dixeo_setting', ['contextid' => $context->id, 'name' => $name]));
+        }
+        if ($tutor) {
+            $this->assertSame('0', $this->setting_value($context, 'block_dixeo_tutor/tutor_enabled'));
+        }
+    }
+
+    /**
+     * The form values of a creator who may not configure the new course are ignored.
+     */
+    public function test_new_course_ignores_form_values_from_a_creator_who_may_not_configure_it(): void {
+        $this->prepare_new_course_rules('0', '0');
+        $category = $this->getDataGenerator()->create_category();
+        $creator = $this->course_creator($category, []);
+        $this->assertFalse(settings_access::can_configure_new_course(
+            \context_coursecat::instance($category->id),
+            (int) $creator->id
+        ));
+        $this->setUser($creator);
+
+        $course = $this->create_course_with_form($category, 1, json_encode(['local_dixeo/filesync_enabled' => '1']));
+
+        $context = \context_course::instance($course->id);
+        $this->assertSame('0', $this->setting_value($context, 'local_dixeo/enabled'));
+        $this->assertSame('0', $this->setting_value($context, 'local_dixeo/filesync_enabled'));
+        $this->assertFalse($this->sync_running((int) $course->id));
+    }
+
+    /**
+     * A creator without local/dixeo:syncfiles who turns Dixeo On gets File Sync Off, whatever the default.
+     */
+    public function test_new_course_turned_on_by_a_creator_without_rights_declines_file_sync(): void {
+        $this->prepare_new_course_rules('0', '1');
+        $category = $this->getDataGenerator()->create_category();
+        $creator = $this->course_creator($category, ['moodle/course:update']);
+        $this->setUser($creator);
+
+        $course = $this->create_course_with_form($category, 1, '');
+
+        $context = \context_course::instance($course->id);
+        $this->assertSame('1', $this->setting_value($context, 'local_dixeo/enabled'));
+        $this->assertSame('0', $this->setting_value($context, 'local_dixeo/filesync_enabled'));
+        $this->assertFalse($this->sync_running((int) $course->id));
+    }
+
+    /**
+     * Use the mock client and store the new-course defaults, with the Tutor Off when it is installed.
+     *
+     * @param string $enabled Dixeo in new courses.
+     * @param string $filesync File Sync in new courses.
+     * @return bool Whether block_dixeo_tutor is installed.
+     */
+    private function prepare_new_course_rules(string $enabled, string $filesync): bool {
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $this->use_mock_dixeo_client();
+        $tutor = plugin_installation_service::is_component_installed('block_dixeo_tutor');
+        $this->set_new_course_defaults($enabled, $filesync, $tutor ? '0' : null);
+        return $tutor;
+    }
+
+    /**
+     * Create a course through core create_course() with the Dixeo fields of the new-course form.
+     *
+     * @param \core_course_category $category Category of the course.
+     * @param int $enabled The "Enable Dixeo" switch.
+     * @param string $values The modal values, as JSON.
+     * @return \stdClass The course.
+     */
+    private function create_course_with_form(\core_course_category $category, int $enabled, string $values): \stdClass {
+        return create_course((object) [
+            'category' => $category->id,
+            'fullname' => 'Dixeo form course',
+            'shortname' => 'DIXEOFORM',
+            course_edit_form::ENABLED => $enabled,
+            course_edit_form::VALUES => $values,
+        ]);
     }
 
     /**
