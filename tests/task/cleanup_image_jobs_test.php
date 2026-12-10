@@ -32,6 +32,12 @@ use local_dixeo\service\image\content_target;
  * @covers     \local_dixeo\task\cleanup_image_jobs
  */
 final class cleanup_image_jobs_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * A timed-out shortcode job must fail the row and swap the pending placeholder in the content.
      */

@@ -156,7 +156,7 @@ final class save_settings_test extends \advanced_testcase {
     }
 
     /**
-     * A course editor without local/dixeo:syncfiles cannot turn course file sync on through the settings modal.
+     * File sync is a course-tab key: the generic save refuses it at course context, without the capability.
      */
     public function test_teacher_without_syncfiles_cannot_turn_file_sync_on(): void {
         global $DB;
@@ -177,8 +177,8 @@ final class save_settings_test extends \advanced_testcase {
                 'value' => '1',
             ]]);
             $this->fail('Turning file sync on was not refused.');
-        } catch (\required_capability_exception $e) {
-            $this->assertSame(get_capability_string('local/dixeo:syncfiles'), $e->a);
+        } catch (\invalid_parameter_exception $e) {
+            $this->assertStringContainsString('filesync_enabled', $e->getMessage());
         }
 
         $this->assertFalse((new file_sync_service())->is_enabled($course->id));
@@ -189,25 +189,30 @@ final class save_settings_test extends \advanced_testcase {
     }
 
     /**
-     * A course editor with local/dixeo:syncfiles turns course file sync on through the settings modal.
+     * File sync and the course Dixeo switch are refused by the generic save even with the capability.
      */
-    public function test_teacher_with_syncfiles_turns_file_sync_on(): void {
+    public function test_teacher_with_syncfiles_cannot_save_course_tab_keys(): void {
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course();
         $context = \context_course::instance($course->id);
         $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
         $this->setUser($teacher);
+        $this->assertTrue(has_capability('local/dixeo:syncfiles', $context));
+
+        foreach (['filesync_enabled', 'enabled'] as $name) {
+            try {
+                save_settings::execute($context->id, [[
+                    'component' => 'local_dixeo',
+                    'name' => $name,
+                    'value' => '1',
+                ]]);
+                $this->fail("Saving {$name} was not refused.");
+            } catch (\invalid_parameter_exception $e) {
+                $this->assertStringContainsString($name, $e->getMessage());
+            }
+        }
+
         $this->assertFalse((new file_sync_service())->is_enabled($course->id));
-
-        save_settings::execute($context->id, [[
-            'component' => 'local_dixeo',
-            'name' => 'filesync_enabled',
-            'value' => '1',
-        ]]);
-
-        $this->assertTrue((new file_sync_service())->is_enabled($course->id));
-        $rows = array_column(get_settings::execute($context->id)['settings'], null, 'name');
-        $this->assertFalse($rows['filesync_enabled']['readonly']);
     }
 
     /**

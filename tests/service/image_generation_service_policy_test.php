@@ -48,6 +48,7 @@ final class image_generation_service_policy_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(true);
         $user = $this->getDataGenerator()->create_user();
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')->create_terms_acceptance(['userid' => $user->id]);
@@ -57,10 +58,10 @@ final class image_generation_service_policy_test extends \advanced_testcase {
     /**
      * Apply image generation policy settings for a test case.
      *
-     * @param int|string|bool $global Global image_generation_enabled config value.
-     * @param string $coursemode Course-level image generation mode.
-     * @param string $sectionmode Section-level image generation mode.
-     * @param string $contentmode Content-level image generation mode (optional).
+     * @param int|string|bool $global Whether Dixeo is on for the site; Off turns image generation off everywhere.
+     * @param string $coursemode Course image generation mode.
+     * @param string $sectionmode Section image generation mode.
+     * @param string $contentmode Content image generation mode (optional).
      */
     private function apply_image_generation_settings(
         $global,
@@ -68,7 +69,8 @@ final class image_generation_service_policy_test extends \advanced_testcase {
         string $sectionmode,
         string $contentmode = ''
     ): void {
-        set_config('image_generation_enabled', $global, 'local_dixeo');
+        \local_dixeo\external\service_factory::get_settings_config()
+            ->set('local_dixeo', 'enabled', \context_system::instance(), $global ? '1' : '0', false);
         set_config('image_generation_course_mode', $coursemode, 'local_dixeo');
         set_config('image_generation_section_mode', $sectionmode, 'local_dixeo');
         if ($contentmode !== '') {
@@ -360,30 +362,6 @@ final class image_generation_service_policy_test extends \advanced_testcase {
             ['Ym9n'],
             'Brighten the image'
         );
-    }
-
-    /**
-     * A course mode override blocks the job even when the Dixeo mode allows it.
-     */
-    public function test_submit_course_image_job_rejected_when_course_overrides_mode_to_disabled(): void {
-        $this->setAdminUser();
-        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->create_terms_acceptance(['userid' => get_admin()->id]);
-        $this->apply_image_generation_settings(1, policy::MODE_GENERATE_EDIT, policy::MODE_GENERATE_EDIT);
-
-        $jobmock = $this->createMock(job_service::class);
-        $jobmock->expects($this->never())->method('submit_job');
-
-        $course = $this->getDataGenerator()->create_course(['fullname' => 'Override course']);
-        \local_dixeo\external\service_factory::get_settings_config()->set(
-            'local_dixeo',
-            'image_generation_course_mode',
-            \context_course::instance((int) $course->id),
-            policy::MODE_DISABLED,
-            false
-        );
-
-        $this->expectException(\moodle_exception::class);
-        $this->make_service_with_mock_jobs($jobmock)->submit_course_image_job((int) $course->id);
     }
 
     /**

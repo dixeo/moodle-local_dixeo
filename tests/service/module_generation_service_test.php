@@ -31,7 +31,7 @@ final class module_generation_service_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        set_config('image_generation_enabled', 1, 'local_dixeo');
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
     }
 

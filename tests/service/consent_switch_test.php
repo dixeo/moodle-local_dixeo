@@ -41,6 +41,7 @@ final class consent_switch_test extends \advanced_testcase {
 
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         tutor_usage_recorder::allow_without_consent_for_fixtures(false);
         $this->course = $this->getDataGenerator()->create_course();
         $this->student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');

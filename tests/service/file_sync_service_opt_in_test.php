@@ -38,6 +38,12 @@ use local_dixeo\service\file_sync_service;
  * @covers \local_dixeo\external\trigger_file_sync
  */
 final class file_sync_service_opt_in_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     protected function tearDown(): void {
         service_factory::reset();
         parent::tearDown();

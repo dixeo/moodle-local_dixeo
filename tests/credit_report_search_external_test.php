@@ -30,6 +30,12 @@ use local_dixeo\external\search_credit_report_users;
  * @covers     \local_dixeo\external\search_credit_report_courses
  */
 final class credit_report_search_external_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * User search returns only users with usage in the requested period.
      */

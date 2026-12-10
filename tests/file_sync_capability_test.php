@@ -41,6 +41,12 @@ use local_dixeo\service\file_sync_service;
  * @covers \local_dixeo\service\file_sync_service::enable_and_queue_sync_after_module_creation
  */
 final class file_sync_capability_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * Reset factory mocks after each test.
      */

@@ -32,6 +32,12 @@ use local_dixeo\settings\config;
  * @covers     \local_dixeo\service\file_sync_service
  */
 final class file_sync_service_remote_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * Replacing deletes first, then uploads, and a failed delete does not stop the upload.
      */

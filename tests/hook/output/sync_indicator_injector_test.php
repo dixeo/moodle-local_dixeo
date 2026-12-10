@@ -18,10 +18,11 @@ namespace local_dixeo\hook\output;
 
 use core\hook\output\before_footer_html_generation;
 use core\hook\output\before_standard_top_of_body_html_generation;
+use local_dixeo\api\client;
 use local_dixeo\external\service_factory;
 
 /**
- * The file sync pill follows the course file sync state and opens the course settings modal on Status.
+ * The file sync pill shows on every course where Dixeo is on and opens the course settings modal on Status.
  *
  * @package    local_dixeo
  * @copyright  2026 Dixeo
@@ -38,7 +39,13 @@ final class sync_indicator_injector_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $this->setAdminUser();
+    }
+
+    protected function tearDown(): void {
+        service_factory::reset();
+        parent::tearDown();
     }
 
     /**
@@ -47,6 +54,9 @@ final class sync_indicator_injector_test extends \advanced_testcase {
     public function test_pill_opens_the_status_tab(): void {
         global $PAGE;
 
+        $client = $this->createMock(client::class);
+        $client->method('is_configured')->willReturn(true);
+        service_factory::set_test_client($client);
         [$course, $context] = $this->course_with_sync_on();
         $this->open_course_page($course, $context);
 
@@ -75,7 +85,7 @@ final class sync_indicator_injector_test extends \advanced_testcase {
         global $PAGE;
 
         [$course, $context] = $this->course_with_sync_on();
-        service_factory::get_settings_config()->set('local_dixeo', 'filesync_pill', $context, 'footer');
+        service_factory::get_settings_config()->set('local_dixeo', 'filesync_pill', \context_system::instance(), 'footer');
         $this->open_course_page($course, $context);
 
         $this->assertSame('', $this->render_title());
@@ -93,7 +103,7 @@ final class sync_indicator_injector_test extends \advanced_testcase {
         global $PAGE;
 
         [$course, $context] = $this->course_with_sync_on();
-        service_factory::get_settings_config()->set('local_dixeo', 'filesync_pill', $context, 'hidden');
+        service_factory::get_settings_config()->set('local_dixeo', 'filesync_pill', \context_system::instance(), 'hidden');
         $this->open_course_page($course, $context);
 
         $this->assertSame('', $this->render_title());
@@ -102,23 +112,24 @@ final class sync_indicator_injector_test extends \advanced_testcase {
     }
 
     /**
-     * A tutor block does not show the pill while sync is off, never turned on or paused.
+     * The pill shows while sync is off, never turned on or paused, and reports the sync as disabled.
      */
-    public function test_no_pill_when_sync_is_off_even_with_a_tutor_block(): void {
+    public function test_pill_shows_while_sync_is_off(): void {
         $course = $this->getDataGenerator()->create_course();
         $context = \context_course::instance($course->id);
-        $this->add_block($context, 'dixeo_tutor');
         $this->assertFalse(service_factory::get_file_sync_service()->get_status((int) $course->id)->enabled);
         $this->open_course_page($course, $context);
 
-        $this->assertSame('', $this->render_title());
+        $html = $this->render_title();
+        $this->assertStringContainsString('data-enabled="0"', $html);
+        $this->assertStringContainsString('dixeo-sync-btn--disabled', $html);
 
         service_factory::get_file_sync_service()->enable_sync((int) $course->id, (int) get_admin()->id);
-        $this->assertStringContainsString('data-initial="status"', $this->render_title());
+        $this->assertStringContainsString('data-enabled="1"', $this->render_title());
 
         service_factory::get_file_sync_service()->disable_sync((int) $course->id, (int) get_admin()->id);
         $this->assertFalse(service_factory::get_file_sync_service()->get_status((int) $course->id)->enabled);
-        $this->assertSame('', $this->render_title());
+        $this->assertStringContainsString('data-enabled="0"', $this->render_title());
     }
 
     /**

@@ -46,6 +46,7 @@ final class file_sync_pending_deletion_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         service_factory::reset();
     }
 

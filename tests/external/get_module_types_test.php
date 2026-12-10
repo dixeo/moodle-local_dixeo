@@ -40,6 +40,7 @@ final class get_module_types_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         h5p_library_service::reset_cache();
         $this->setAdminUser();
     }

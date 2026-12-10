@@ -41,8 +41,8 @@ final class editor_regenerate_service_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $this->setAdminUser();
-        set_config('image_generation_enabled', '1', 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
         $course = $this->getDataGenerator()->create_course();
         $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);

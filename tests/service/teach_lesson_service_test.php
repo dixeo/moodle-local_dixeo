@@ -40,6 +40,12 @@ use local_dixeo\service\tutor_limits;
  * @covers \local_dixeo\service\teach_lesson_service
  */
 final class teach_lesson_service_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * build_instructions includes learner request and scope.
      */
@@ -66,7 +72,6 @@ final class teach_lesson_service_test extends \advanced_testcase {
      */
     public function test_lesson_payloads_never_request_images(): void {
         $this->resetAfterTest();
-        set_config('image_generation_enabled', 1, 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
 
         $modulegeneration = new module_generation_service();

@@ -25,7 +25,9 @@
 
 namespace local_dixeo\hook;
 
+use local_dixeo\api\client;
 use local_dixeo\external\service_factory;
+use local_dixeo\output\course_settings_modal;
 use local_dixeo\service\file_sync_service;
 use local_dixeo\service\plugin_installation_service;
 
@@ -44,12 +46,22 @@ final class course_edit_form_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest(true);
         $this->setAdminUser();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+        // The section shows only on a site whose Dixeo connection is configured.
+        $client = $this->createMock(client::class);
+        $client->method('is_configured')->willReturn(true);
+        service_factory::set_test_client($client);
+    }
+
+    protected function tearDown(): void {
+        service_factory::reset();
+        parent::tearDown();
     }
 
     /**
-     * An existing course shows the Dixeo header and the settings button, and no setting control.
+     * An existing course shows the Dixeo header, the summary line and the settings button, and no setting control.
      */
-    public function test_form_shows_only_the_settings_button(): void {
+    public function test_form_shows_the_summary_and_the_settings_button(): void {
         $course = $this->getDataGenerator()->create_course();
 
         $form = $this->edit_form($course);
@@ -58,10 +70,17 @@ final class course_edit_form_test extends \advanced_testcase {
 
         $this->assertTrue($mform->elementExists(course_edit_form::HEADER));
         $this->assertSame(
-            get_string('settings_category', 'local_dixeo'),
+            get_string('coursesettings_title', 'local_dixeo'),
             $mform->getElement(course_edit_form::HEADER)->toHtml()
         );
-        $this->assertSame([course_edit_form::HEADER, course_edit_form::OPEN_BUTTON], $this->dixeo_elements($mform));
+        $this->assertSame(
+            [course_edit_form::HEADER, course_edit_form::SUMMARY, course_edit_form::OPEN_BUTTON],
+            $this->dixeo_elements($mform)
+        );
+        $this->assertStringContainsString(
+            s(course_settings_modal::summary_line(\context_course::instance($course->id))),
+            $mform->getElement(course_edit_form::SUMMARY)->toHtml()
+        );
         $this->assertFalse($mform->elementExists('local_dixeo_enabled'));
         $this->assertFalse($mform->elementExists('local_dixeo_filesync_enabled'));
         $this->assertFalse($mform->elementExists('local_dixeo_learning_intent'));
@@ -89,17 +108,18 @@ final class course_edit_form_test extends \advanced_testcase {
     }
 
     /**
-     * The new-course form has no Dixeo section.
+     * The new-course form has the Enable Dixeo switch with the new-course default, and the settings button.
      */
-    public function test_new_course_form_has_no_dixeo_section(): void {
+    public function test_new_course_form_has_the_dixeo_switch(): void {
         global $DB;
 
         $category = $this->getDataGenerator()->create_category();
+        $categorycontext = \context_coursecat::instance($category->id);
         $form = new \testable_course_edit_form(null, [
             'course' => (object) ['category' => $category->id, 'fullname' => 'New course', 'shortname' => ''],
             'category' => $DB->get_record('course_categories', ['id' => $category->id]),
             'editoroptions' => [
-                'context' => \context_coursecat::instance($category->id),
+                'context' => $categorycontext,
                 'subdirs' => 0,
             ],
             'returnto' => new \moodle_url('/'),
@@ -109,7 +129,14 @@ final class course_edit_form_test extends \advanced_testcase {
         $mform = $form->get_quick_form();
 
         $this->assertTrue($mform->elementExists('fullname'));
-        $this->assertSame([], $this->dixeo_elements($mform));
+        $this->assertSame(
+            [course_edit_form::HEADER, course_edit_form::ENABLED, course_edit_form::VALUES, course_edit_form::OPEN_BUTTON],
+            $this->dixeo_elements($mform)
+        );
+        $this->assertSame('1', (string) $mform->getElement(course_edit_form::ENABLED)->getValue());
+        $button = $mform->getElement(course_edit_form::OPEN_BUTTON);
+        $this->assertSame('1', $button->getAttribute('data-newcourse'));
+        $this->assertSame((string) $categorycontext->id, $button->getAttribute('data-contextid'));
     }
 
     /**
@@ -128,7 +155,10 @@ final class course_edit_form_test extends \advanced_testcase {
         $form->definition_after_data();
         $mform = $form->get_quick_form();
 
-        $this->assertSame([course_edit_form::HEADER, course_edit_form::OPEN_BUTTON], $this->dixeo_elements($mform));
+        $this->assertSame(
+            [course_edit_form::HEADER, course_edit_form::SUMMARY, course_edit_form::OPEN_BUTTON],
+            $this->dixeo_elements($mform)
+        );
         $this->assertSame('status', $mform->getElement(course_edit_form::OPEN_BUTTON)->getAttribute('data-initial'));
     }
 

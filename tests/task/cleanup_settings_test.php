@@ -75,6 +75,7 @@ final class cleanup_settings_test extends \advanced_testcase {
         $this->insert_row($coursecontextid, 'local_dixeo_nosuchplugin', 'filesync_pill', '1');
         $this->insert_row($modulecontextid, 'local_dixeo', 'filesync_pill', 'footer');
         $this->insert_row($coursecontextid, 'local_dixeo', 'filesync_pill', 'footer');
+        $this->insert_row($coursecontextid, 'local_dixeo', 'filesync_enabled', '1');
         $activitykey = $this->activity_key();
         if ($activitykey !== null) {
             $this->insert_row($modulecontextid, $activitykey[0], $activitykey[1], $activitykey[2]);
@@ -89,10 +90,15 @@ final class cleanup_settings_test extends \advanced_testcase {
             'component' => 'local_dixeo',
             'name' => 'filesync_pill',
         ]));
-        $this->assertTrue($DB->record_exists(config::TABLE, [
+        $this->assertFalse($DB->record_exists(config::TABLE, [
             'contextid' => $coursecontextid,
             'component' => 'local_dixeo',
             'name' => 'filesync_pill',
+        ]));
+        $this->assertTrue($DB->record_exists(config::TABLE, [
+            'contextid' => $coursecontextid,
+            'component' => 'local_dixeo',
+            'name' => 'filesync_enabled',
         ]));
         if ($activitykey !== null) {
             $this->assertTrue($DB->record_exists(config::TABLE, [

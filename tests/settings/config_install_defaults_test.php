@@ -59,12 +59,12 @@ final class config_install_defaults_test extends \advanced_testcase {
         unset_config('test_course_text', 'local_dixeo');
         unset_config('test_other_switch', 'mod_assign');
         set_config('filesync_pill', 'hidden', 'local_dixeo');
-        unset_config('image_generation_enabled', 'local_dixeo');
+        unset_config('image_generation_section_mode', 'local_dixeo');
 
         config::install_dixeo_defaults('local_dixeo');
 
         $this->assertSame('1', get_config('local_dixeo', 'test_course_switch'));
-        $this->assertSame('0', get_config('local_dixeo', 'image_generation_enabled'));
+        $this->assertSame('disabled', get_config('local_dixeo', 'image_generation_section_mode'));
         $this->assertSame('hidden', get_config('local_dixeo', 'filesync_pill'));
         $this->assertFalse(get_config('local_dixeo', 'test_course_text'));
         $this->assertFalse(get_config('mod_assign', 'test_other_switch'));

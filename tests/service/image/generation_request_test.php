@@ -44,9 +44,9 @@ final class generation_request_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $this->setAdminUser();
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')->create_terms_acceptance(['userid' => get_admin()->id]);
-        set_config('image_generation_enabled', 1, 'local_dixeo');
         set_config('image_generation_content_mode', policy::MODE_GENERATE, 'local_dixeo');
         set_config('image_generation_section_mode', policy::MODE_GENERATE, 'local_dixeo');
     }

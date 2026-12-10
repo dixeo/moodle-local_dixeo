@@ -37,6 +37,12 @@ use local_dixeo\service\job_service;
  * @covers \local_dixeo\external\create_module_from_job
  */
 final class create_module_from_job_sync_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * Build a job service mock that returns a completed page-creation job.
      *

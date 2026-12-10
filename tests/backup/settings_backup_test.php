@@ -48,6 +48,12 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
  * @covers \local_dixeo\observer\file_sync_observer::setting_updated
  */
 final class settings_backup_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     public function test_course_and_activity_values_are_restored_into_a_new_course(): void {
         global $DB;
 
@@ -55,10 +61,11 @@ final class settings_backup_test extends \advanced_testcase {
         $this->setAdminUser();
         $config = service_factory::get_settings_config();
         $config->set('local_dixeo', 'filesync_enabled_default', \context_system::instance(), '1');
+        $coursesetting = $this->course_setting();
         $course = $this->getDataGenerator()->create_course();
         $assign = $this->getDataGenerator()->create_module('assign', ['course' => $course->id]);
         $coursecontext = \context_course::instance($course->id);
-        $config->set('local_dixeo', 'filesync_pill', $coursecontext, 'footer');
+        $config->set($coursesetting[0], $coursesetting[1], $coursecontext, $coursesetting[2]);
         $DB->delete_records(config::TABLE, [
             'contextid' => $coursecontext->id,
             'component' => 'local_dixeo',
@@ -77,11 +84,14 @@ final class settings_backup_test extends \advanced_testcase {
         $sink->close();
 
         $newcontext = \context_course::instance($newcourseid);
-        $this->assertSame('footer', $this->stored($newcontext->id, 'local_dixeo', 'filesync_pill'));
+        $this->assertSame($coursesetting[2], $this->stored($newcontext->id, $coursesetting[0], $coursesetting[1]));
         $this->assertNull($this->stored($newcontext->id, 'local_dixeo', 'no_such_setting'));
         $this->assertSame('1', $this->stored($newcontext->id, 'local_dixeo', 'filesync_enabled'));
         $restored = array_filter($events, static fn($event): bool => !empty($event->other['restored']));
-        $this->assertContains('filesync_pill', array_map(static fn($event): string => $event->other['name'], $restored));
+        $this->assertContains(
+            $coursesetting[1],
+            array_map(static fn($event): string => $event->other['name'], $restored)
+        );
 
         if ($activity !== null) {
             $instances = get_fast_modinfo($newcourseid)->get_instances_of('assign');
@@ -142,12 +152,13 @@ final class settings_backup_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
         $this->setAdminUser();
+        $coursesetting = $this->course_setting();
         $course = $this->course_with_file_sync_on();
         service_factory::get_settings_config()->set(
-            'local_dixeo',
-            'filesync_pill',
+            $coursesetting[0],
+            $coursesetting[1],
             \context_course::instance($course->id),
-            'footer'
+            $coursesetting[2]
         );
 
         $managerroleid = (int) $DB->get_field('role', 'id', ['shortname' => 'manager'], MUST_EXIST);
@@ -164,7 +175,7 @@ final class settings_backup_test extends \advanced_testcase {
         $this->assertTrue(has_capability('moodle/course:update', $newcontext));
         $this->assertFalse(has_capability('local/dixeo:syncfiles', $newcontext));
         $this->assertTrue(service_factory::get_settings_config()->enabled_for($newcontext));
-        $this->assertSame('footer', $this->stored($newcontext->id, 'local_dixeo', 'filesync_pill'));
+        $this->assertSame($coursesetting[2], $this->stored($newcontext->id, $coursesetting[0], $coursesetting[1]));
         // The new course keeps the value it was created with (the Dixeo default, Off), not the backup's On.
         $this->assertSame('0', $this->stored($newcontext->id, 'local_dixeo', 'filesync_enabled'));
         $this->assertFalse((new file_sync_service())->is_enabled($newcourseid));
@@ -288,6 +299,21 @@ final class settings_backup_test extends \advanced_testcase {
             }
         }
         return null;
+    }
+
+    /**
+     * A course-level setting that a restore copies unchanged, with a value other than its default.
+     *
+     * The tutor's enabled modes are used; the test is skipped without the tutor.
+     *
+     * @return array [component, key, value].
+     */
+    private function course_setting(): array {
+        $definitions = catalogue::load();
+        if (!isset($definitions['enabledmodes']) || $definitions['enabledmodes']->get_component() !== 'block_dixeo_tutor') {
+            $this->markTestSkipped('block_dixeo_tutor is not installed.');
+        }
+        return ['block_dixeo_tutor', 'enabledmodes', 'guide'];
     }
 
     /**

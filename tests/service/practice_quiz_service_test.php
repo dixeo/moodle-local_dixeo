@@ -46,6 +46,12 @@ require_once($CFG->dirroot . '/course/lib.php');
  * @covers \local_dixeo\service\practice_quiz_service
  */
 final class practice_quiz_service_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * build_instructions states question count and difficulty explicitly.
      */

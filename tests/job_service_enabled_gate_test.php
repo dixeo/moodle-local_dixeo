@@ -41,6 +41,7 @@ final class job_service_enabled_gate_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $this->setAdminUser();
         $this->course = $this->getDataGenerator()->create_course();
         $this->page = $this->getDataGenerator()->create_module('page', ['course' => $this->course->id]);

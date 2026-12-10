@@ -44,6 +44,7 @@ final class job_binding_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
     }
 
     public function test_repository_register_defaults_to_initiator_scoped(): void {

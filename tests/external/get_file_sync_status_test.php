@@ -29,6 +29,7 @@ namespace local_dixeo;
 use local_dixeo\api\client;
 use local_dixeo\external\get_file_sync_status;
 use local_dixeo\external\service_factory;
+use local_dixeo\repository\course_ai_repository;
 use local_dixeo\service\file_sync_service;
 use local_dixeo\settings\config;
 
@@ -63,6 +64,7 @@ final class get_file_sync_status_test extends \advanced_testcase {
         $secret = 'provider said the vector store rejected this file';
         $mockclient = $this->createMock(client::class);
         $mockclient->method('is_configured')->willReturn(true);
+        $mockclient->method('with_timeouts')->willReturnSelf();
         $mockclient->method('list_files')->willReturn([
             'hydra:member' => [
                 [
@@ -73,6 +75,8 @@ final class get_file_sync_status_test extends \advanced_testcase {
             ],
         ]);
         service_factory::set_test_file_sync_service(new file_sync_service(null, $mockclient));
+        // The remote file list is read only for a course that has a sync row.
+        (new course_ai_repository())->get_or_create((int) $course->id, (int) get_admin()->id);
 
         $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
         $this->setUser($teacher);

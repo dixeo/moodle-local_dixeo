@@ -28,6 +28,12 @@ use local_dixeo\service\consent_service;
  * @covers \local_dixeo\external\save_consent
  */
 final class save_consent_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * Saving and withdrawing are refused while an administrator is logged in as the user.
      */

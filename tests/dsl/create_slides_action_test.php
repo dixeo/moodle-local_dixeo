@@ -35,10 +35,11 @@ final class create_slides_action_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         if (!plugin_installation_service::is_plugin_installed('mod_slideshow')) {
             $this->markTestSkipped('mod_slideshow is not installed');
         }
-        set_config('image_generation_enabled', '0', 'local_dixeo');
+        set_config('image_generation_content_mode', 'disabled', 'local_dixeo');
     }
 
     /**
@@ -118,7 +119,7 @@ final class create_slides_action_test extends \advanced_testcase {
      * Image generation is off, so a content layout with a shortcode becomes background.
      */
     public function test_featured_image_is_dropped_when_generation_is_disabled(): void {
-        set_config('image_generation_enabled', '0', 'local_dixeo');
+        set_config('image_generation_content_mode', 'disabled', 'local_dixeo');
 
         $slides = $this->create_slideshow('Cells', [
             'name' => 'Cells',
@@ -144,7 +145,6 @@ final class create_slides_action_test extends \advanced_testcase {
     public function test_featured_image_shortcode_is_stored_in_the_slide_image_area(): void {
         global $DB;
 
-        set_config('image_generation_enabled', '1', 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
 
         $slides = $this->create_slideshow('Cells', [
@@ -220,7 +220,6 @@ final class create_slides_action_test extends \advanced_testcase {
     public function test_inline_image_shortcode_survives_cleaning(): void {
         global $DB;
 
-        set_config('image_generation_enabled', '1', 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
 
         $slides = $this->create_slideshow('Cells', [

@@ -40,6 +40,12 @@ use local_dixeo\service\file_sync_service;
  * @covers \local_dixeo\task\process_file_sync
  */
 final class process_file_sync_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     protected function tearDown(): void {
         service_factory::reset();
         parent::tearDown();

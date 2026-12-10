@@ -66,6 +66,7 @@ final class admin_tree_designer_test extends \advanced_testcase {
         $this->require_designer_block();
         $generator = $this->getDataGenerator();
         $system = \context_system::instance();
+        $generator->get_plugin_generator('local_dixeo')->enable_dixeo();
 
         $this->setAdminUser();
         $page = admin_get_root(true, false)->locate(self::PAGE);

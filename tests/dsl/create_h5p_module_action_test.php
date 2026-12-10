@@ -34,6 +34,12 @@ use local_dixeo\task\poll_image_job;
  * @covers     \local_dixeo\dsl\actions\create_h5p_module_action
  */
 final class create_h5p_module_action_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * Test execute allows missing intro in ai data.
      */
@@ -91,7 +97,6 @@ final class create_h5p_module_action_test extends \advanced_testcase {
 
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('image_generation_enabled', 1, 'local_dixeo');
         set_config('image_generation_content_mode', policy::MODE_GENERATE, 'local_dixeo');
 
         [$course, $activity] = $this->run_flashcards_action([
@@ -136,7 +141,7 @@ final class create_h5p_module_action_test extends \advanced_testcase {
 
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('image_generation_enabled', 0, 'local_dixeo');
+        set_config('image_generation_content_mode', 'disabled', 'local_dixeo');
 
         $this->run_flashcards_action([['card' => 0, 'title' => 'Leaf', 'prompt' => 'A green leaf']]);
 

@@ -41,6 +41,12 @@ use local_dixeo\settings\config;
  * @covers \local_dixeo\external\get_preferences
  */
 final class user_preference_service_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * Generation language is one catalogue preference and defaults to the interface language.
      */

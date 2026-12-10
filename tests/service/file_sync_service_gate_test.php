@@ -38,6 +38,12 @@ use local_dixeo\settings\config;
  * @covers \local_dixeo\observer\file_sync_observer
  */
 final class file_sync_service_gate_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     protected function tearDown(): void {
         service_factory::reset();
         parent::tearDown();
@@ -167,8 +173,10 @@ final class file_sync_service_gate_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
 
         $this->assertFalse((new file_sync_service())->is_enabled($course->id));
+        $this->assertNull((new course_ai_repository())->get_by_courseid($course->id));
+        // The new-course default is still copied, so the course keeps it if Dixeo is turned on later.
         $context = \context_course::instance($course->id);
-        $this->assertFalse($DB->record_exists('local_dixeo_setting', [
+        $this->assertSame('1', $DB->get_field('local_dixeo_setting', 'value', [
             'contextid' => $context->id,
             'component' => 'local_dixeo',
             'name' => 'filesync_enabled',

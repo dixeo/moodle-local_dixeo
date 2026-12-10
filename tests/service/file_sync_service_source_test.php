@@ -39,6 +39,12 @@ use local_dixeo\service\file_sync_service;
  * @covers \local_dixeo\service\file_sync_service::trigger_sync
  */
 final class file_sync_service_source_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     public function test_trigger_sync_sends_the_activity_of_each_file(): void {
         $this->resetAfterTest();
         $this->setAdminUser();

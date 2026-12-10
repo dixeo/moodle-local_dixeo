@@ -48,7 +48,7 @@ final class catalogue_test extends \advanced_testcase {
         $this->assertSame('local_dixeo', $setting->get_component());
         $this->assertSame('select', $setting->get_type());
         $this->assertSame('coursetitle', $setting->get_default());
-        $this->assertSame(['dixeo', 'course'], $setting->get_levels());
+        $this->assertSame(['dixeo'], $setting->get_levels());
         $this->assertSame('filesync', $setting->get_feature());
         $this->assertSame('dixeo_core', $setting->get_plugingroup());
         $this->assertSame('filesync_pill_help', $setting->get_help());
@@ -60,7 +60,7 @@ final class catalogue_test extends \advanced_testcase {
     }
 
     /**
-     * The master switch is a bool at the Dixeo and course levels and does not override a core setting.
+     * The master switch is a bool at the Dixeo and course levels, ships Off, and does not override a core setting.
      */
     public function test_load_returns_enabled_without_core_target(): void {
         $settings = catalogue::load();
@@ -70,7 +70,7 @@ final class catalogue_test extends \advanced_testcase {
         $this->assertSame('enabled', $setting->get_shortname());
         $this->assertSame('local_dixeo', $setting->get_component());
         $this->assertSame('bool', $setting->get_type());
-        $this->assertSame('1', $setting->get_default());
+        $this->assertSame('0', $setting->get_default());
         $this->assertSame(['dixeo', 'course'], $setting->get_levels());
         $this->assertSame('dixeo', $setting->get_feature());
         $this->assertSame('dixeo_core', $setting->get_plugingroup());
@@ -83,7 +83,7 @@ final class catalogue_test extends \advanced_testcase {
     }
 
     /**
-     * File sync for new courses is a Dixeo-level bool and is off until an admin turns it on.
+     * File sync for new courses is a Dixeo-level bool and is on until an admin turns it off.
      */
     public function test_load_returns_filesync_enabled_default_without_core_target(): void {
         $settings = catalogue::load();
@@ -91,7 +91,7 @@ final class catalogue_test extends \advanced_testcase {
         $this->assertArrayHasKey('filesync_enabled_default', $settings);
         $setting = $settings['filesync_enabled_default'];
         $this->assertSame('bool', $setting->get_type());
-        $this->assertSame('0', $setting->get_default());
+        $this->assertSame('1', $setting->get_default());
         $this->assertSame(['dixeo'], $setting->get_levels());
         $this->assertSame('filesync', $setting->get_feature());
         $this->assertSame('dixeo_core', $setting->get_plugingroup());
@@ -127,7 +127,7 @@ final class catalogue_test extends \advanced_testcase {
     }
 
     /**
-     * The status pill location is a select at the Dixeo and course levels.
+     * The status pill location is a select at the Dixeo level only.
      */
     public function test_load_returns_filesync_pill_with_options(): void {
         $settings = catalogue::load();
@@ -137,7 +137,7 @@ final class catalogue_test extends \advanced_testcase {
         $this->assertSame('select', $setting->get_type());
         $this->assertSame('coursetitle', $setting->get_default());
         $this->assertSame(['hidden', 'coursetitle', 'footer'], $setting->get_options());
-        $this->assertSame(['dixeo', 'course'], $setting->get_levels());
+        $this->assertSame(['dixeo'], $setting->get_levels());
         $this->assertSame('filesync', $setting->get_feature());
         $this->assertSame('dixeo_core', $setting->get_plugingroup());
         $this->assertSame('filesync_pill_help', $setting->get_help());
@@ -151,34 +151,29 @@ final class catalogue_test extends \advanced_testcase {
     }
 
     /**
-     * Image generation modes and the enabled switch can be overridden per course.
+     * Image generation modes are site-wide selects; no separate switch turns image generation on.
      */
-    public function test_load_returns_image_generation_course_overrides(): void {
+    public function test_load_returns_image_generation_modes(): void {
         $settings = catalogue::load();
-        $keys = [
-            'image_generation_enabled',
-            'image_generation_course_mode',
-            'image_generation_section_mode',
-            'image_generation_content_mode',
+        $defaults = [
+            'image_generation_course_mode' => 'generate_edit',
+            'image_generation_section_mode' => 'disabled',
+            'image_generation_content_mode' => 'generate_edit',
         ];
-        foreach ($keys as $key) {
+        $this->assertArrayNotHasKey('image_generation_enabled', $settings);
+        foreach ($defaults as $key => $default) {
             $this->assertArrayHasKey($key, $settings);
             $setting = $settings[$key];
-            $this->assertSame(['dixeo', 'course'], $setting->get_levels());
+            $this->assertSame(['dixeo'], $setting->get_levels());
             $this->assertSame('imagegeneration', $setting->get_feature());
             $this->assertSame('dixeo_core', $setting->get_plugingroup());
             $this->assertFalse($setting->has_core());
+            $this->assertNull($setting->get_requires());
+            $this->assertSame('select', $setting->get_type());
+            $this->assertSame($default, $setting->get_default());
+            $this->assertSame(['disabled', 'generate', 'generate_edit'], $setting->get_options());
             $this->assertTrue(get_string_manager()->string_exists($key, 'local_dixeo'));
             $this->assertTrue(get_string_manager()->string_exists($setting->get_help(), 'local_dixeo'));
-        }
-
-        $this->assertSame('bool', $settings['image_generation_enabled']->get_type());
-        $this->assertSame('0', $settings['image_generation_enabled']->get_default());
-        foreach (['image_generation_course_mode', 'image_generation_section_mode', 'image_generation_content_mode'] as $key) {
-            $setting = $settings[$key];
-            $this->assertSame('select', $setting->get_type());
-            $this->assertSame('disabled', $setting->get_default());
-            $this->assertSame(['disabled', 'generate', 'generate_edit'], $setting->get_options());
             foreach ($setting->get_options() as $option) {
                 $this->assertTrue(get_string_manager()->string_exists($key . '_' . $option, 'local_dixeo'));
             }
@@ -388,17 +383,6 @@ final class catalogue_test extends \advanced_testcase {
                 'name' => 'this_setting_does_not_exist_dixeo',
             ]),
         ]);
-    }
-
-    /**
-     * The image mode rows depend on the image generation switch.
-     */
-    public function test_image_modes_require_image_generation(): void {
-        $settings = catalogue::load();
-
-        foreach (['image_generation_course_mode', 'image_generation_section_mode', 'image_generation_content_mode'] as $key) {
-            $this->assertSame('image_generation_enabled', $settings[$key]->get_requires(), $key);
-        }
     }
 
     /**

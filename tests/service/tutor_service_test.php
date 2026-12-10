@@ -43,6 +43,12 @@ use local_dixeo\service\tutor_usage_recorder;
  * @covers \local_dixeo\service\tutor_service
  */
 final class tutor_service_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     protected function tearDown(): void {
         service_factory::reset();
         parent::tearDown();

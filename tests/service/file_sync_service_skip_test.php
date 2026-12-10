@@ -41,6 +41,12 @@ use local_dixeo\service\file_sync_service;
  * @covers \local_dixeo\service\file_sync_service
  */
 final class file_sync_service_skip_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /** @var string[] Absolute paths of temp files to delete in tearDown. */
     private array $tempfiles = [];
 

@@ -25,6 +25,12 @@ namespace local_dixeo\service\image\content;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class editor_image_codec_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * Build a test editor image context.
      *
@@ -156,7 +162,6 @@ final class editor_image_codec_test extends \advanced_testcase {
     public function test_decode_ref_shortcode_restores_img_tag(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('image_generation_enabled', '1', 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
 
         [$ctx] = $this->make_page_context();
@@ -180,7 +185,6 @@ final class editor_image_codec_test extends \advanced_testcase {
     public function test_decode_file_shortcode_restores_pluginfile_img(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('image_generation_enabled', '1', 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
 
         [$ctx] = $this->make_page_context(7);
@@ -203,7 +207,6 @@ final class editor_image_codec_test extends \advanced_testcase {
     public function test_decode_new_shortcode_queues_generation(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('image_generation_enabled', '1', 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
 
         [$ctx] = $this->make_page_context(8);
@@ -281,7 +284,6 @@ final class editor_image_codec_test extends \advanced_testcase {
 
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('image_generation_enabled', '1', 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
         [$ctx] = $this->make_page_context(12);
 
@@ -315,7 +317,6 @@ final class editor_image_codec_test extends \advanced_testcase {
     public function test_foreign_module_placeholder_is_treated_as_unknown(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('image_generation_enabled', '1', 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
         [$foreignctx] = $this->make_page_context(21);
         [$ownctx] = $this->make_page_context(22);
@@ -351,7 +352,6 @@ final class editor_image_codec_test extends \advanced_testcase {
     public function test_copied_module_restores_ref_from_its_own_files(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
-        set_config('image_generation_enabled', '1', 'local_dixeo');
         set_config('image_generation_content_mode', 'generate', 'local_dixeo');
         [$originalctx] = $this->make_page_context(23);
         [$copyctx] = $this->make_page_context(24);

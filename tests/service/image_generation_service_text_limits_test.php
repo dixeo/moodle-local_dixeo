@@ -44,10 +44,10 @@ final class image_generation_service_text_limits_test extends \advanced_testcase
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest(true);
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $user = $this->getDataGenerator()->create_user();
         $this->getDataGenerator()->get_plugin_generator('local_dixeo')->create_terms_acceptance(['userid' => $user->id]);
         $this->setUser($user);
-        set_config('image_generation_enabled', 1, 'local_dixeo');
         set_config('image_generation_content_mode', policy::MODE_GENERATE_EDIT, 'local_dixeo');
         $this->courseid = (int) $this->getDataGenerator()->create_course()->id;
     }

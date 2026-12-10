@@ -34,8 +34,8 @@ trait catalogue_fixture_trait {
     /**
      * Fixture catalogue rows, owned by local_dixeo.
      *
-     * test_course_text is a course-only textarea. test_course_switch is a bool at the Dixeo and
-     * course levels.
+     * test_course_text is a course-only textarea. test_course_switch is a bool and test_course_select
+     * a dropdown, both at the Dixeo and course levels without an edit capability.
      *
      * @return array[]
      */
@@ -47,6 +47,19 @@ trait catalogue_fixture_trait {
                 'component' => 'local_dixeo',
                 'type' => 'bool',
                 'default' => '1',
+                'levels' => ['dixeo', 'course'],
+                'feature' => 'dixeo',
+                'plugingroup' => 'dixeo_core',
+                'help' => 'enabled_help',
+                'sensitive' => false,
+            ],
+            [
+                'key' => 'test_course_select',
+                'shortname' => 'test_course_select',
+                'component' => 'local_dixeo',
+                'type' => 'select',
+                'default' => 'coursetitle',
+                'options' => ['hidden', 'coursetitle', 'footer'],
                 'levels' => ['dixeo', 'course'],
                 'feature' => 'dixeo',
                 'plugingroup' => 'dixeo_core',

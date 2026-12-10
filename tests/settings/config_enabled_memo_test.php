@@ -31,6 +31,12 @@ namespace local_dixeo\settings;
  * @covers \local_dixeo\settings\config
  */
 final class config_enabled_memo_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * A second call for the same course does no database read.
      */
@@ -95,12 +101,9 @@ final class config_enabled_memo_test extends \advanced_testcase {
         $config = new config();
 
         $this->assertTrue($config->enabled_for($context));
-        $DB->insert_record(config::TABLE, (object) [
-            'contextid' => $context->id,
-            'component' => 'local_dixeo',
-            'name' => 'enabled',
-            'value' => '0',
-        ]);
+        $row = ['contextid' => $context->id, 'component' => 'local_dixeo', 'name' => 'enabled'];
+        $DB->delete_records(config::TABLE, $row);
+        $DB->insert_record(config::TABLE, (object) ($row + ['value' => '0']));
         $this->assertTrue($config->enabled_for($context));
 
         $clock->bump(31);

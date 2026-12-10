@@ -130,15 +130,15 @@ final class config_test extends \advanced_testcase {
     }
 
     /**
-     * With nothing stored, Dixeo is on for the site and for a course.
+     * With the installed defaults, Dixeo is off for the site and for a new course.
      */
-    public function test_unset_enabled_is_on(): void {
+    public function test_unset_enabled_is_off(): void {
         $course = $this->getDataGenerator()->create_course();
         $config = new config();
 
-        $this->assertTrue($config->enabled_for(\context_system::instance()));
-        $this->assertTrue($config->enabled_for(\context_course::instance($course->id)));
-        $this->assertFalse(get_config('local_dixeo', 'enabled'));
+        $this->assertFalse($config->enabled_for(\context_system::instance()));
+        $this->assertFalse($config->enabled_for(\context_course::instance($course->id)));
+        $this->assertSame('0', get_config('local_dixeo', 'enabled'));
     }
 
     /**
@@ -163,6 +163,7 @@ final class config_test extends \advanced_testcase {
      */
     public function test_course_off_applies_to_that_course_only(): void {
         $this->setAdminUser();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $config = new config();
         $course = $this->getDataGenerator()->create_course();
         $other = $this->getDataGenerator()->create_course();
@@ -182,6 +183,7 @@ final class config_test extends \advanced_testcase {
      */
     public function test_course_helpers(): void {
         $this->setAdminUser();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $config = new config();
         $course = $this->getDataGenerator()->create_course();
         $coursecontext = \context_course::instance($course->id);
@@ -206,20 +208,21 @@ final class config_test extends \advanced_testcase {
     }
 
     /**
-     * Saving On at the Dixeo layer removes the plugin-config row.
+     * Saving the Dixeo layer stores the switch in plugin config, On or Off.
      */
-    public function test_setting_dixeo_on_deletes_the_plugin_config_row(): void {
+    public function test_setting_dixeo_stores_the_plugin_config_row(): void {
         $this->setAdminUser();
         $config = new config();
         $system = \context_system::instance();
 
-        $config->set('local_dixeo', 'enabled', $system, '0');
-        $this->assertSame('0', get_config('local_dixeo', 'enabled'));
-
         $config->set('local_dixeo', 'enabled', $system, '1');
-
-        $this->assertFalse(get_config('local_dixeo', 'enabled'));
+        $this->assertSame('1', get_config('local_dixeo', 'enabled'));
         $this->assertTrue($config->enabled_for($system));
+
+        $config->set('local_dixeo', 'enabled', $system, '0');
+
+        $this->assertSame('0', get_config('local_dixeo', 'enabled'));
+        $this->assertFalse($config->enabled_for($system));
     }
 
     /**
@@ -251,6 +254,7 @@ final class config_test extends \advanced_testcase {
      */
     public function test_require_enabled_throws_when_dixeo_is_off(): void {
         $this->setAdminUser();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $config = new config();
         $system = \context_system::instance();
 
@@ -266,6 +270,7 @@ final class config_test extends \advanced_testcase {
      * Reading the switch does not require an edit capability.
      */
     public function test_enabled_for_does_not_require_an_edit_capability(): void {
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $course = $this->getDataGenerator()->create_course();
         $user = $this->getDataGenerator()->create_user();
         $this->getDataGenerator()->enrol_user($user->id, $course->id, 'student');
@@ -296,7 +301,7 @@ final class config_test extends \advanced_testcase {
 
         $enabled = $this->layer_named($rows, 'enabled');
         $this->assertFalse($enabled['coremissing']);
-        $this->assertSame('1', $enabled['value']);
+        $this->assertSame('0', $enabled['value']);
         $this->assertSame(resolver::LAYER_DIXEO, $enabled['source']);
         $this->assertSame(
             [resolver::LAYER_DIXEO],
@@ -311,8 +316,8 @@ final class config_test extends \advanced_testcase {
         $dixeo = $this->layer_level($enabled, resolver::LAYER_DIXEO);
         $this->assertNull($dixeo['stored']);
         $this->assertFalse($dixeo['customised']);
-        $this->assertSame('1', $dixeo['value']);
-        $this->assertSame('1', $enabled['defaultvalue']);
+        $this->assertSame('0', $dixeo['value']);
+        $this->assertSame('0', $enabled['defaultvalue']);
         $this->assertSame('coursetitle', $pill['defaultvalue']);
     }
 
@@ -361,7 +366,7 @@ final class config_test extends \advanced_testcase {
         $names = array_column((new config())->get_layers($context), 'name');
         $this->assertContains('enabled', $names);
         $this->assertContains('test_course_text', $names);
-        $this->assertContains('filesync_pill', $names);
+        $this->assertNotContains('filesync_pill', $names);
         $this->assertContains('filesync_enabled', $names);
         $this->assertNotContains('filesync_enabled_default', $names);
 
@@ -372,10 +377,11 @@ final class config_test extends \advanced_testcase {
     }
 
     /**
-     * A course Off row is customised, and matching the parent removes that flag.
+     * A course Off row is customised. The course switch is retained: matching the parent keeps the row and drops the flag.
      */
     public function test_course_override_is_customised_until_it_matches_the_parent(): void {
         $this->setAdminUser();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $config = new config();
         $course = $this->getDataGenerator()->create_course();
         $context = \context_course::instance($course->id);
@@ -395,7 +401,7 @@ final class config_test extends \advanced_testcase {
         $config->set('local_dixeo', 'enabled', $context, '1');
         $cleared = $this->layer_named($config->get_layers($context), 'enabled');
         $coursecleared = $this->layer_level($cleared, resolver::LAYER_COURSE);
-        $this->assertNull($coursecleared['stored']);
+        $this->assertSame('1', $coursecleared['stored']);
         $this->assertFalse($coursecleared['customised']);
         $this->assertSame('1', $cleared['value']);
         $this->assertSame(resolver::LAYER_DIXEO, $cleared['source']);
@@ -410,6 +416,7 @@ final class config_test extends \advanced_testcase {
 
         $this->setAdminUser();
         $config = new config();
+        $config->set('local_dixeo', 'filesync_enabled_default', \context_system::instance(), '0');
         $course = $this->getDataGenerator()->create_course();
         $context = \context_course::instance($course->id);
         $conditions = $this->filesync_conditions($context);
@@ -463,6 +470,7 @@ final class config_test extends \advanced_testcase {
     public function test_filesync_enabled_write_requires_syncfiles(): void {
         global $DB;
 
+        set_config('filesync_enabled_default', '0', 'local_dixeo');
         $course = $this->getDataGenerator()->create_course();
         $context = \context_course::instance($course->id);
         $teacher = $this->teacher_without_syncfiles($course);
@@ -493,7 +501,7 @@ final class config_test extends \advanced_testcase {
         $rows = (new config())->get_layers($context);
 
         $this->assertTrue($this->layer_named($rows, 'filesync_enabled')['readonly']);
-        $this->assertFalse($this->layer_named($rows, 'filesync_pill')['readonly']);
+        $this->assertFalse($this->layer_named($rows, 'enabled')['readonly']);
     }
 
     /**
@@ -607,15 +615,16 @@ final class config_test extends \advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $context = \context_course::instance($course->id);
         $teacher = $this->teacher_without_syncfiles($course);
+        $this->prime_catalogue_fixtures();
 
         $this->assertTrue(
-            (new config())->restore_value('local_dixeo', 'filesync_pill', $context, 'footer', (int) $teacher->id)
+            (new config())->restore_value('local_dixeo', 'test_course_select', $context, 'footer', (int) $teacher->id)
         );
 
         $this->assertSame('footer', $DB->get_field('local_dixeo_setting', 'value', [
             'contextid' => $context->id,
             'component' => 'local_dixeo',
-            'name' => 'filesync_pill',
+            'name' => 'test_course_select',
         ]));
     }
 
@@ -666,23 +675,29 @@ final class config_test extends \advanced_testcase {
         $config = new config();
         $course = $this->getDataGenerator()->create_course();
         $context = \context_course::instance($course->id);
+        $this->prime_catalogue_fixtures();
 
-        $shipped = $config->get('local_dixeo', 'filesync_pill', $context);
+        $shipped = $config->get('local_dixeo', 'test_course_select', $context);
         $this->assertSame('coursetitle', $shipped->get_value());
         $this->assertSame(resolver::LAYER_DIXEO, $shipped->get_source());
 
-        $config->set('local_dixeo', 'filesync_pill', $context, 'footer');
-        $override = $config->get('local_dixeo', 'filesync_pill', $context);
+        $this->prime_catalogue_fixtures();
+        $config->set('local_dixeo', 'test_course_select', $context, 'footer');
+        $this->prime_catalogue_fixtures();
+        $override = $config->get('local_dixeo', 'test_course_select', $context);
         $this->assertSame('footer', $override->get_value());
         $this->assertSame(resolver::LAYER_COURSE, $override->get_source());
 
-        $config->set('local_dixeo', 'filesync_pill', $context, 'coursetitle');
-        $cleared = $config->get('local_dixeo', 'filesync_pill', $context);
+        $this->prime_catalogue_fixtures();
+        $config->set('local_dixeo', 'test_course_select', $context, 'coursetitle');
+        $this->prime_catalogue_fixtures();
+        $cleared = $config->get('local_dixeo', 'test_course_select', $context);
         $this->assertSame('coursetitle', $cleared->get_value());
         $this->assertSame(resolver::LAYER_DIXEO, $cleared->get_source());
 
+        $this->prime_catalogue_fixtures();
         $this->expectException(\coding_exception::class);
-        $config->set('local_dixeo', 'filesync_pill', $context, 'sidebar');
+        $config->set('local_dixeo', 'test_course_select', $context, 'sidebar');
     }
 
     /**

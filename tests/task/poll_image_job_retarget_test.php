@@ -31,6 +31,12 @@ use local_dixeo\service\image\target_factory;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class poll_image_job_retarget_test extends \advanced_testcase {
+    protected function setUp(): void {
+        parent::setUp();
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
+    }
+
     /**
      * Stale draft-hash customdata continues against the live job row by remote jobid.
      */

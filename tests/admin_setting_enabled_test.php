@@ -45,21 +45,21 @@ final class admin_setting_enabled_test extends \advanced_testcase {
     }
 
     /**
-     * Unset reads as On. Saving Off stores the override. Saving On deletes it.
+     * The installed value reads as Off. Saving On or Off stores the value.
      */
     public function test_checkbox_reads_and_writes_through_the_config_helper(): void {
         $setting = new admin_setting_enabled();
 
+        $this->assertSame('0', $setting->get_setting());
+        $this->assertSame('0', get_config('local_dixeo', 'enabled'));
+
+        $this->assertSame('', $setting->write_setting('1'));
+        $this->assertSame('1', get_config('local_dixeo', 'enabled'));
         $this->assertSame('1', $setting->get_setting());
-        $this->assertFalse(get_config('local_dixeo', 'enabled'));
 
         $this->assertSame('', $setting->write_setting('0'));
         $this->assertSame('0', get_config('local_dixeo', 'enabled'));
         $this->assertSame('0', $setting->get_setting());
-
-        $this->assertSame('', $setting->write_setting('1'));
-        $this->assertFalse(get_config('local_dixeo', 'enabled'));
-        $this->assertSame('1', $setting->get_setting());
     }
 
     /**
@@ -85,14 +85,17 @@ final class admin_setting_enabled_test extends \advanced_testcase {
     }
 
     /**
-     * Reload the Dixeo admin page from the current switch value.
+     * Reload the hidden Dixeo admin settings page from the current switch value.
+     *
+     * The visible local_dixeo entry is the Dixeo site page, an external page.
      *
      * @return \admin_settingpage
      */
     private function settings_page(): \admin_settingpage {
         global $CFG;
         require_once($CFG->libdir . '/adminlib.php');
-        $page = \admin_get_root(true, true)->locate('local_dixeo');
+        $this->assertInstanceOf(\admin_externalpage::class, \admin_get_root(true, true)->locate('local_dixeo'));
+        $page = \admin_get_root(true, true)->locate('local_dixeo_legacy');
         $this->assertInstanceOf(\admin_settingpage::class, $page);
         return $page;
     }
@@ -173,9 +176,9 @@ final class admin_setting_enabled_test extends \advanced_testcase {
         $this->assertFalse(get_config('local_dixeo', 'filesync_enabled'));
         $this->assertFalse(get_config('local_dixeo', 'test_course_text'));
 
-        set_config('image_generation_enabled', '1', 'local_dixeo');
+        set_config('image_generation_section_mode', 'generate', 'local_dixeo');
         \local_dixeo_install_dixeo_setting_defaults();
-        $this->assertSame('1', get_config('local_dixeo', 'image_generation_enabled'));
+        $this->assertSame('generate', get_config('local_dixeo', 'image_generation_section_mode'));
     }
 
     /**

@@ -59,6 +59,7 @@ final class job_service_quota_test extends \advanced_testcase {
 
         parent::setUp();
         $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->enable_dixeo();
         $CFG->lock_factory = '\\core\\lock\\db_record_lock_factory';
         $this->course = $this->getDataGenerator()->create_course();
         $this->page = $this->getDataGenerator()->create_module('page', ['course' => $this->course->id]);
