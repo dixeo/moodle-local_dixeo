@@ -483,25 +483,6 @@ final class config {
     }
 
     /**
-     * Write the new-course default of a retained setting on a new course.
-     *
-     * The Dixeo setting authorises the write, so no capability is checked. A later change to the
-     * default does not rewrite the stored value. The value is written while Dixeo is off for the
-     * course too, so the course has it when Dixeo is turned on there.
-     *
-     * @param string $component Frankenstyle component.
-     * @param string $name Catalogue key of the retained course setting.
-     * @param \context_course $context The new course.
-     * @return string The value written.
-     * @throws \coding_exception When the setting is not retained at course level.
-     */
-    public function apply_new_course_default(string $component, string $name, \context_course $context): string {
-        $value = $this->new_course_default_value($component, $name);
-        $this->set($component, $name, $context, $value, false);
-        return $value;
-    }
-
-    /**
      * Context that carries the Dixeo switch for a course id.
      *
      * @param int $courseid Course id, or SITEID or 0 for the site.
