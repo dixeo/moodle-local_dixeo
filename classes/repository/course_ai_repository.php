@@ -398,6 +398,34 @@ class course_ai_repository {
     }
 
     /**
+     * Mark every synced course for a full resend, after the API URL or namespace changed.
+     *
+     * Clears the file hash and sets the status to outdated on every enabled row that is not
+     * waiting for a remote deletion, in one update.
+     *
+     * @return int Number of course rows reset.
+     */
+    public function reset_remote_state(): int {
+        global $DB;
+
+        $where = 'enabled = 1 AND syncstatus <> :pending';
+        $params = ['pending' => 'pending_deletion'];
+        $count = $DB->count_records_select(self::TABLE, $where, $params);
+        if ($count === 0) {
+            return 0;
+        }
+
+        $DB->execute(
+            'UPDATE {' . self::TABLE . '}
+                SET filehash = NULL, syncstatus = :outdated, timemodified = :now
+              WHERE ' . $where,
+            $params + ['outdated' => 'outdated', 'now' => time()]
+        );
+
+        return $count;
+    }
+
+    /**
      * Reset the sync state for a course after its remote files are deleted, and turn sync off.
      *
      * @param int $courseid The course ID.

@@ -112,7 +112,8 @@ define([
         heading.append(title, intro);
         await modal.getBodyPromise();
         const body = modal.getBody()[0];
-        const fields = [...body.querySelectorAll('.ldx-field .form-control')];
+        // Only a new URL or namespace moves the course files, so a new key alone shows no warning.
+        const fields = [...body.querySelectorAll('.ldx-field .form-control')].filter((input) => input.name !== 'apikey');
         const warning = body.querySelector('[data-region="local_dixeo-conn-warning"]');
 
         body.addEventListener('input', () => {

@@ -1488,6 +1488,56 @@ class file_sync_service {
     }
 
     /**
+     * Resend the files of every synced course, after the API URL or namespace changed.
+     *
+     * The new location holds none of the course files, so every enabled course is marked
+     * outdated with no file hash, and one adhoc task queues their syncs. No remote call is
+     * made here.
+     *
+     * @return int Number of courses reset.
+     */
+    public function resend_after_connection_change(): int {
+        $count = $this->repository->reset_remote_state();
+        if ($count > 0) {
+            \core\task\manager::queue_adhoc_task(new \local_dixeo\task\resync_after_connection_change(), true);
+        }
+
+        return $count;
+    }
+
+    /**
+     * Courses whose files a connection change sends again.
+     *
+     * A course qualifies while it exists, its File Sync row is on, Dixeo is on for it and its File
+     * Sync setting is on. The connection warning counts these courses, and the resend task queues
+     * a sync for each.
+     *
+     * @return int[] Course ids, in ascending order.
+     */
+    public function resend_courseids(): array {
+        global $DB;
+
+        $sql = 'SELECT ca.courseid
+                  FROM {local_dixeo_course_ai} ca
+                  JOIN {course} c ON c.id = ca.courseid
+                 WHERE ca.enabled = 1
+              ORDER BY ca.courseid';
+        $config = new config();
+        $courseids = [];
+        foreach ($DB->get_fieldset_sql($sql) as $courseid) {
+            $context = \context_course::instance((int) $courseid, IGNORE_MISSING);
+            if (!$context || !$config->enabled_for($context)) {
+                continue;
+            }
+            if ($config->get('local_dixeo', 'filesync_enabled', $context)->get_value() !== '1') {
+                continue;
+            }
+            $courseids[] = (int) $courseid;
+        }
+        return $courseids;
+    }
+
+    /**
      * Queue a debounced sync for a course.
      *
      * Creates an adhoc task that will execute after a delay, allowing

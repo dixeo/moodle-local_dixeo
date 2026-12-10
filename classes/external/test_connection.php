@@ -114,6 +114,11 @@ class test_connection extends external_api {
         // The key itself never goes to the log.
         add_to_config_log('api_key', $oldkey === '' ? '' : '********', '********', 'local_dixeo');
 
+        // Course files live under the URL and namespace: a new one needs every synced course sent again.
+        if ($url !== $oldurl || $namespace !== ($oldnamespace !== '' ? $oldnamespace : 'default')) {
+            service_factory::get_file_sync_service()->resend_after_connection_change();
+        }
+
         return self::result(self::RESULT_SAVED, (int) $balance->credits);
     }
 

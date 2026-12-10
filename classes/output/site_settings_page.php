@@ -121,10 +121,9 @@ class site_settings_page implements renderable, templatable {
      * @return array
      */
     public function modal_data(bool $connected, ?string $reporturl): array {
-        global $DB;
         $key = (string) get_config('local_dixeo', 'api_key');
         $namespace = (string) get_config('local_dixeo', 'namespace');
-        $synccourses = $DB->count_records('local_dixeo_course_ai', ['enabled' => 1]);
+        $synccourses = count(service_factory::get_file_sync_service()->resend_courseids());
         return [
             'connected' => $connected,
             'url' => (string) get_config('local_dixeo', 'api_url') ?: 'https://api.dixeo.com',
