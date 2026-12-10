@@ -54,13 +54,15 @@ class site_settings_cards {
     /** @var array<string, string> Values of the rows already built, by field name. */
     private array $values = [];
 
-    /** @var \context Context whose values the rows show: the system context, or a course. */
+    /** @var \context Context whose values the rows show: the system context, a course, or a new course's category. */
     private \context $context;
 
     /**
      * Rows built for one context.
      *
-     * @param \context|null $context The system context (the default) or a course context.
+     * In a category context the rows show the values a new course starts with.
+     *
+     * @param \context|null $context The system context (the default), a course context, or a category context.
      */
     public function __construct(?\context $context = null) {
         $this->context = $context ?? \context_system::instance();
@@ -339,7 +341,9 @@ class site_settings_cards {
         $key = $definition->get_key();
         $field = self::field($component, $key);
         $config = service_factory::get_settings_config();
-        $value = $config->get($component, $key, $this->context)->get_value();
+        $value = $this->context instanceof \context_coursecat
+            ? $config->new_course_default_value($component, $key)
+            : $config->get($component, $key, $this->context)->get_value();
         $this->values[$field] = $value;
 
         $type = self::is_modules($definition) ? 'modules' : $definition->get_type();

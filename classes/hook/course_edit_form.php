@@ -17,14 +17,18 @@
 namespace local_dixeo\hook;
 
 use local_dixeo\external\service_factory;
+use local_dixeo\output\course_settings_modal;
+use local_dixeo\service\course_dixeo_service;
+use local_dixeo\service\settings_access;
 
 /**
  * Dixeo section on the course edit form.
  *
- * Every course form gets the Dixeo header and the "Enable Dixeo" switch, which starts from the course's
- * value, or from the new-course default on a new course, and is saved with the form. An existing course
- * also gets the button that opens the Dixeo settings modal; it is active while the switch is on, saved
- * or not. Nothing is added when the Dixeo layer is off.
+ * An existing course shows a summary of its Dixeo settings and the button that opens the course
+ * settings modal, which saves them itself: the form's Save and Cancel never change a Dixeo setting.
+ * A new course shows the "Enable Dixeo" switch and the same button; the modal's values are kept in a
+ * hidden field and saved with the form. The section shows only to a user who may configure the course.
+ * Every created course, with this form or without it, has its Dixeo settings applied once it exists.
  *
  * @package    local_dixeo
  * @copyright  2026 Dixeo
@@ -37,33 +41,62 @@ class course_edit_form {
     /** @var string Button that opens the Dixeo settings modal. */
     public const OPEN_BUTTON = 'local_dixeo_settings_open';
 
-    /** @var string The course's "Enable Dixeo" switch. */
+    /** @var string The new course's "Enable Dixeo" switch. */
     public const ENABLED = 'local_dixeo_enabled';
 
+    /** @var string Hidden field with the modal's values for a new course, as JSON keyed by 'component/key'. */
+    public const VALUES = 'local_dixeo_values';
+
+    /** @var string Summary line of an existing course. */
+    public const SUMMARY = 'local_dixeo_summary';
+
     /**
-     * Add the Dixeo header and the "Enable Dixeo" switch, and the settings button for an existing course.
-     *
-     * Nothing is added when the Dixeo layer is off.
+     * Add the Dixeo section for a user who may configure the course, or the course being created.
      *
      * @param \core_course\hook\after_form_definition $hook Course form definition hook.
      */
     public static function definition(\core_course\hook\after_form_definition $hook): void {
         global $OUTPUT, $PAGE;
 
-        $config = service_factory::get_settings_config();
-        if (!$config->enabled_for(\context_system::instance())) {
+        $context = $hook->formwrapper->get_context();
+        $isnew = !$context instanceof \context_course;
+        if ($isnew && (!$context instanceof \context_coursecat || !settings_access::can_configure_new_course($context))) {
             return;
         }
-        $courseid = (int) ($hook->formwrapper->get_course()->id ?? 0);
+        if (!$isnew && !settings_access::can_configure_course($context)) {
+            return;
+        }
 
         $mform = $hook->mform;
         $mform->addElement('header', self::HEADER, get_string('settings_category', 'local_dixeo'));
-        $mform->addElement('advcheckbox', self::ENABLED, get_string('sitesettings_courses_enabled', 'local_dixeo'));
-        $mform->setDefault(self::ENABLED, $courseid > 0
-            ? $config->get('local_dixeo', 'enabled', \context_course::instance($courseid))->get_value()
-            : $config->new_course_default_value('local_dixeo', 'enabled'));
-        if ($courseid <= 0) {
-            return;
+        $name = \html_writer::div(get_string('coursesettings_title', 'local_dixeo'), 'local-dixeo-course-name');
+        if ($isnew) {
+            // The Dixeo switch is in the modal; the form keeps its value and the modal's values until the course is created.
+            $items = course_settings_modal::new_course_items();
+            $mform->addElement('hidden', self::ENABLED, $items[0]['value']);
+            $mform->setType(self::ENABLED, PARAM_INT);
+            $mform->addElement('hidden', self::VALUES, '');
+            $mform->setType(self::VALUES, PARAM_RAW);
+            $summary = \html_writer::span(s(course_settings_modal::new_course_summary($items)), '', [
+                'data-region' => 'local_dixeo-newcourse-summary',
+                'data-items' => json_encode($items),
+            ]);
+            $note = \html_writer::div('', 'local-dixeo-savedwithform', [
+                'data-region' => 'local_dixeo-savedwithform',
+                'aria-live' => 'polite',
+            ]);
+            $line = \html_writer::div($summary, 'local-dixeo-course-summary');
+            $mform->addElement('static', self::SUMMARY, '', $name . $line . $note);
+        } else {
+            $summary = \html_writer::span(s(course_settings_modal::summary_line($context)), 'local-dixeo-summary', [
+                'data-region' => 'local_dixeo-course-summary',
+            ]);
+            $saved = \html_writer::span('', 'local-dixeo-saved', [
+                'data-region' => 'local_dixeo-course-saved',
+                'aria-live' => 'polite',
+            ]);
+            $line = \html_writer::div($summary . $saved, 'local-dixeo-course-summary');
+            $mform->addElement('static', self::SUMMARY, '', $name . $line);
         }
 
         $logo = \html_writer::img($OUTPUT->image_url('dixeo-white', 'local_dixeo'), '', [
@@ -73,40 +106,73 @@ class course_edit_form {
             'width' => 16,
             'height' => 16,
         ]);
-        $mform->addElement('button', self::OPEN_BUTTON, $logo . get_string('settings_button', 'local_dixeo'), [
+        $mform->addElement('button', self::OPEN_BUTTON, $logo . get_string('coursesettings_open', 'local_dixeo'), [
             'data-action' => 'local-dixeo-settings-open',
             'type' => 'button',
             'parentclass' => 'local-dixeo-settings-open',
         ], ['customclassoverride' => 'btn-primary']);
-        $mform->disabledIf(self::OPEN_BUTTON, self::ENABLED, 'notchecked');
         $PAGE->requires->js_call_amd('local_dixeo/settings_modal', 'init');
     }
 
     /**
-     * Save the "Enable Dixeo" switch with the course form.
+     * Apply the Dixeo settings of a course that has just been created.
      *
-     * A new course already holds the new-course default, copied when it was created; the switch then
-     * replaces it. Courses created without this form send no switch and keep their default.
+     * The creator's switch and modal values are used only when the creator may configure a new course in
+     * its category, and only for course settings of the modal with values the catalogue accepts. A course
+     * created without this form gets the site defaults. Editing an existing course changes nothing here.
      *
      * @param \core_course\hook\after_form_submission $hook Course form submission hook.
      */
     public static function submission(\core_course\hook\after_form_submission $hook): void {
+        global $USER;
+
+        if (!$hook->isnewcourse) {
+            return;
+        }
         $data = $hook->get_data();
-        if (!property_exists($data, self::ENABLED) || empty($data->id)) {
+        if (empty($data->id)) {
             return;
         }
-        $config = service_factory::get_settings_config();
-        if (!$config->enabled_for(\context_system::instance())) {
-            return;
+
+        $service = new course_dixeo_service();
+        $values = [];
+        if (property_exists($data, self::ENABLED)) {
+            $category = \context_coursecat::instance((int) ($data->category ?? 0), IGNORE_MISSING);
+            if ($category && settings_access::can_configure_new_course($category)) {
+                $values = self::new_course_values($data, $service);
+            }
         }
-        // The course form itself is the permission check: editing needs moodle/course:update and
-        // creating needs moodle/course:create, which the creator may hold without the first one.
-        $config->set('local_dixeo', 'enabled', \context_course::instance((int) $data->id),
-            empty($data->{self::ENABLED}) ? '0' : '1', false);
+        $service->apply_new_course(\context_course::instance((int) $data->id), (int) $USER->id, $values);
     }
 
     /**
-     * Give the settings button the course name, context and id, so the modal opens on that course's Status tab.
+     * The new course's switch and modal values, keyed by 'component/key'.
+     *
+     * @param \stdClass $data Submitted form data.
+     * @param course_dixeo_service $service Course Dixeo service.
+     * @return array
+     */
+    private static function new_course_values(\stdClass $data, course_dixeo_service $service): array {
+        $values = [course_dixeo_service::ENABLED => empty($data->{self::ENABLED}) ? '0' : '1'];
+        $submitted = json_decode((string) ($data->{self::VALUES} ?? ''), true);
+        if (!is_array($submitted)) {
+            return $values;
+        }
+        $definitions = $service->course_definitions();
+        foreach ($submitted as $key => $value) {
+            if (!is_string($key) || $key === course_dixeo_service::ENABLED || !isset($definitions[$key])) {
+                continue;
+            }
+            if (!is_scalar($value) || !$definitions[$key]->accepts((string) $value)) {
+                continue;
+            }
+            $values[$key] = (string) $value;
+        }
+        return $values;
+    }
+
+    /**
+     * Give the settings button what the modal needs: the course, or the category of a new course.
      *
      * @param \core_course\hook\after_form_definition_after_data $hook Course form after-data hook.
      */
@@ -127,6 +193,10 @@ class course_edit_form {
             if (has_capability('local/dixeo:syncfiles', $coursecontext)) {
                 $attributes['data-canmanagesync'] = '1';
             }
+        } else {
+            $context = $hook->formwrapper->get_context();
+            $attributes['data-contextid'] = (string) $context->id;
+            $attributes['data-newcourse'] = '1';
         }
         $mform->getElement(self::OPEN_BUTTON)->updateAttributes($attributes);
     }

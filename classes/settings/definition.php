@@ -692,6 +692,35 @@ final class definition {
     }
 
     /**
+     * Whether a submitted value is one this setting can store.
+     *
+     * A bool takes '0' or '1', a select one of its options, a multiselect a comma-separated list of its
+     * options, and a number a non-negative integer within its bounds. Text takes any value.
+     *
+     * @param string $value Submitted value.
+     * @return bool
+     */
+    public function accepts(string $value): bool {
+        switch ($this->type) {
+            case 'bool':
+                return $value === '0' || $value === '1';
+            case 'select':
+                return in_array($value, $this->options, true);
+            case 'multiselect':
+                $items = array_filter(array_map('trim', explode(',', $value)), 'strlen');
+                return array_diff($items, $this->options) === [];
+            case 'number':
+                if (!preg_match('/^(0|[1-9]\d*)$/', $value)) {
+                    return false;
+                }
+                return ($this->min === null || (int) $value >= $this->min)
+                    && ($this->max === null || (int) $value <= $this->max);
+            default:
+                return true;
+        }
+    }
+
+    /**
      * Course settings modal tab the course row appears in, or null when the modal does not show it.
      *
      * @return string|null One of {@see self::COURSE_TABS}.

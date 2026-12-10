@@ -95,6 +95,30 @@ final class course_dixeo_service {
     }
 
     /**
+     * Fingerprint of the stored course settings of the modal, to detect a change made by someone else.
+     *
+     * It covers the stored value of each setting of {@see self::course_definitions()}, in that order,
+     * with '' for a setting the course has no value for.
+     *
+     * @param \context_course $context The course.
+     * @return string
+     */
+    public function basis(\context_course $context): string {
+        global $DB;
+
+        $stored = [];
+        $rows = $DB->get_records(config::TABLE, ['contextid' => $context->id], '', 'id, component, name, value');
+        foreach ($rows as $row) {
+            $stored[$row->component . '/' . $row->name] = (string) $row->value;
+        }
+        $values = [];
+        foreach (array_keys($this->course_definitions()) as $key) {
+            $values[] = $stored[$key] ?? '';
+        }
+        return sha1(json_encode($values));
+    }
+
+    /**
      * Save the course settings an editor changed, then start or pause what they bring.
      *
      * Each value is written with the editor's own capability checks. A save that turns Dixeo On first

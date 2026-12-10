@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Dixeo confirmation dialogs: vertically centred, with the Dixeo footer buttons.
+ * Dixeo confirmation and message dialogs: vertically centred, with the Dixeo footer buttons.
  *
  * @module     local_dixeo/dialog
  * @copyright  2026 Edunao SAS (contact@edunao.com)
@@ -22,10 +22,11 @@
  */
 
 define([
+    'core/local/modal/alert',
     'core/modal_delete_cancel',
     'core/modal_events',
     'core/modal_save_cancel',
-], function(ModalDeleteCancel, ModalEvents, ModalSaveCancel) {
+], function(ModalAlert, ModalDeleteCancel, ModalEvents, ModalSaveCancel) {
 
     /**
      * Give a modal the Dixeo look: centred, with the Dixeo header and footer.
@@ -89,7 +90,31 @@ define([
         });
     };
 
+    /**
+     * Show a message with one button that closes it.
+     *
+     * @param {Object} options
+     * @param {string} options.title Dialog title.
+     * @param {string} options.body Dialog text, shown as plain text.
+     * @param {string} options.ok Label of the closing button.
+     * @returns {Promise<void>} Resolved when the dialog is closed.
+     */
+    const alert = async({title, body, ok}) => {
+        const modal = await ModalAlert.create({
+            title,
+            body: bodyMarkup(body, undefined),
+            buttons: {cancel: ok},
+            removeOnClose: true,
+        });
+        style(modal);
+        return new Promise((resolve) => {
+            modal.getRoot().on(ModalEvents.hidden, () => resolve());
+            modal.show();
+        });
+    };
+
     return {
+        alert: alert,
         confirm: confirm,
         style: style,
     };

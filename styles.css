@@ -707,6 +707,98 @@ div.dixeo-tutor-synthesis-coverage.alert-warning .progress-bar {
     height: 1rem;
 }
 
+/* Dixeo section of the course form: the setting on the left, the settings button on the right. */
+#id_local_dixeo_settingscontainer.show {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+#id_local_dixeo_settingscontainer > .fitem {
+    flex-wrap: nowrap;
+    margin-bottom: 1rem;
+}
+
+#id_local_dixeo_settingscontainer > .fitem > .col-form-label {
+    flex: 0 0 0;
+    width: 0;
+    max-width: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+#id_local_dixeo_settingscontainer > .fitem > .felement {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+}
+
+#fitem_id_local_dixeo_summary {
+    flex: 1 1 auto;
+}
+
+/* Line the setting name up with the section heading text, after the collapse toggle. */
+#fitem_id_local_dixeo_summary {
+    margin-left: 0;
+}
+
+#fitem_id_local_dixeo_summary > .felement {
+    padding-left: 3.25rem;
+}
+
+#id_local_dixeo_settingscontainer > .local-dixeo-settings-open {
+    flex: 0 0 auto;
+}
+
+.local-dixeo-settings-open .btn {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.local-dixeo-course-name {
+    font-weight: 600;
+}
+
+/* Summary of the course's Dixeo settings, the "Saved" mark after a save, and the new course's note. */
+.local-dixeo-course-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: #6a737b;
+}
+
+.local-dixeo-course-summary .local-dixeo-saved svg {
+    width: 0.875rem;
+    height: 0.875rem;
+}
+
+.local-dixeo-saved {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: 0.75rem;
+    color: #1f8a4c;
+    font-weight: 600;
+}
+
+.local-dixeo-savedwithform {
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    color: #1f8a4c;
+}
+
+/* A setting that turns Off on save, under its row in the course settings modal. */
+.ldx-cm-declined {
+    margin: -6px 18px 14px;
+    font-size: 13px;
+    color: #a34a00;
+}
+
 /* Settings modal. */
 body .modal-dialog:has(.local-dixeo-settings-modal) {
     width: calc(100vw - 48px);

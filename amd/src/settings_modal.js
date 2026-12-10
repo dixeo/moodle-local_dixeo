@@ -74,15 +74,170 @@ define([
     let paintingCategories = false;
 
     /**
-     * State of the course form's "Enable Dixeo" switch around a settings button, or null outside that form.
+     * Hidden field of the new-course form that keeps the Dixeo switch's value, or null outside that form.
+     *
+     * @param {HTMLElement} button
+     * @returns {HTMLInputElement|null}
+     */
+    const formEnabledField = function(button) {
+        const form = button.closest('form');
+        return form ? form.querySelector('input[name="local_dixeo_enabled"]') : null;
+    };
+
+    /**
+     * Value of the new-course form's Dixeo switch, or null outside that form.
      *
      * @param {HTMLElement} button
      * @returns {boolean|null}
      */
     const formEnabled = function(button) {
+        const input = formEnabledField(button);
+        return input ? input.value === '1' : null;
+    };
+
+    /**
+     * Hidden field of the new-course form that holds the course settings modal's values.
+     *
+     * @param {HTMLElement} button
+     * @returns {HTMLInputElement|null}
+     */
+    const newCourseField = function(button) {
         const form = button.closest('form');
-        const input = form ? form.querySelector('input[type="checkbox"][name="local_dixeo_enabled"]') : null;
-        return input ? input.checked : null;
+        return form ? form.querySelector('input[name="local_dixeo_values"]') : null;
+    };
+
+    /**
+     * Values chosen earlier for the new course, keyed by component/key.
+     *
+     * @param {HTMLInputElement|null} field
+     * @returns {Object|null}
+     */
+    const newCourseValues = function(field) {
+        if (!field || !field.value) {
+            return null;
+        }
+        try {
+            const values = JSON.parse(field.value);
+            return values && typeof values === 'object' ? values : null;
+        } catch (e) {
+            return null;
+        }
+    };
+
+    /**
+     * Say under the new course's summary, or else after the settings button, that the settings are saved with the form.
+     *
+     * @param {HTMLElement} button
+     */
+    const showSavedWithForm = function(button) {
+        const form = button.closest('form');
+        let note = (form || button.parentElement).querySelector('[data-region="local_dixeo-savedwithform"]');
+        if (!note) {
+            note = document.createElement('span');
+            note.className = 'local-dixeo-savedwithform';
+            note.dataset.region = 'local_dixeo-savedwithform';
+            note.setAttribute('aria-live', 'polite');
+            button.after(note);
+        }
+        Str.get_string('coursesettings_savedwithform', 'local_dixeo').then(function(text) {
+            note.textContent = text;
+            return null;
+        }).catch(connection.exception);
+    };
+
+    /**
+     * Show on the new-course form the values the course will get: the modal's, else the new-course defaults.
+     *
+     * @param {HTMLElement} button
+     * @param {Object} values Modal values keyed by component/key.
+     * @param {boolean} enabled Whether Dixeo is on for the new course.
+     */
+    const showNewCourseSummary = function(button, values, enabled) {
+        const form = button.closest('form');
+        const line = form ? form.querySelector('[data-region="local_dixeo-newcourse-summary"]') : null;
+        if (!line) {
+            return;
+        }
+        let items;
+        try {
+            items = JSON.parse(line.dataset.items || '[]');
+        } catch (e) {
+            return;
+        }
+        Str.get_strings([
+            {key: 'sitesettings_on', component: 'local_dixeo'},
+            {key: 'sitesettings_off', component: 'local_dixeo'},
+        ]).then(function(states) {
+            // As for a saved course: every item while Dixeo is On, else "Dixeo Off" alone.
+            const shown = enabled ? items : items.slice(0, 1);
+            return Promise.all(shown.map(function(item, index) {
+                let value = Object.prototype.hasOwnProperty.call(values, item.key) ? String(values[item.key]) : item.value;
+                if (index === 0) {
+                    value = enabled ? '1' : '0';
+                }
+                return Str.get_string('coursesettings_summary_item', 'local_dixeo', {
+                    name: item.name,
+                    value: value === '1' ? states[0] : states[1],
+                });
+            }));
+        }).then(function(parts) {
+            line.textContent = parts.join(' · ');
+            return null;
+        }).catch(connection.exception);
+    };
+
+    /** @type {number|null} Timer that removes the "Saved" mark of the course form. */
+    let savedTimer = null;
+
+    /** Check mark shown before "Saved" on the course form. */
+    const SAVED_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f8a4c" stroke-width="2.6" ' +
+        'aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>';
+
+    /**
+     * Remove the "Saved" mark of the course form.
+     *
+     * @param {HTMLElement} button
+     */
+    const clearSaved = function(button) {
+        const form = button.closest('form');
+        const slot = form ? form.querySelector('[data-region="local_dixeo-course-saved"]') : null;
+        window.clearTimeout(savedTimer);
+        savedTimer = null;
+        if (slot) {
+            slot.replaceChildren();
+        }
+    };
+
+    /**
+     * Show the stored settings' summary on the course form, followed by "Saved" for a few seconds.
+     *
+     * @param {HTMLElement} button
+     * @param {string} summary Summary line, plain text.
+     */
+    const showSummary = function(button, summary) {
+        const form = button.closest('form');
+        if (!form) {
+            return;
+        }
+        const line = form.querySelector('[data-region="local_dixeo-course-summary"]');
+        if (line) {
+            line.textContent = summary;
+        }
+        const slot = form.querySelector('[data-region="local_dixeo-course-saved"]');
+        if (!slot) {
+            return;
+        }
+        Str.get_string('coursesettings_saved', 'local_dixeo').then(function(text) {
+            clearSaved(button);
+            const label = document.createElement('span');
+            label.textContent = text;
+            slot.innerHTML = SAVED_ICON;
+            slot.append(label);
+            savedTimer = window.setTimeout(function() {
+                clearSaved(button);
+            }, 4000);
+            return null;
+        }).catch(connection.exception);
     };
 
     /**
@@ -2523,11 +2678,46 @@ define([
             activity = (typedActivity && typedActivity.value) ? typedActivity.value : button.dataset.activityName;
         }
         const name = activity ? (button.dataset.courseName || '') : courseName(button);
+        // A course being created opens the course settings modal on its category; the form saves its values.
+        if (!activity && button.dataset.newcourse === '1' && button.dataset.contextid) {
+            if (courseOpening) {
+                return courseOpening;
+            }
+            courseOpening = new Promise(function(resolve, reject) {
+                require(['local_dixeo/course_settings'], function(CourseSettings) {
+                    const field = newCourseField(button);
+                    CourseSettings.open({
+                        contextid: Number(button.dataset.contextid),
+                        courseid: 0,
+                        coursename: name,
+                        tab: 'filesync',
+                        reload: false,
+                        formenabled: Boolean(formEnabled(button)),
+                        values: newCourseValues(field),
+                        onsave: function(values, enabled) {
+                            if (field) {
+                                field.value = JSON.stringify(values);
+                            }
+                            const enabledField = formEnabledField(button);
+                            if (enabledField && enabled !== null) {
+                                enabledField.value = enabled ? '1' : '0';
+                            }
+                            showNewCourseSummary(button, values || {}, Boolean(formEnabled(button)));
+                            showSavedWithForm(button);
+                        },
+                    }).catch(connection.exception).then(resolve).catch(reject);
+                }, reject);
+            }).finally(function() {
+                courseOpening = null;
+            });
+            return courseOpening;
+        }
         // A saved course opens the course settings modal. Assignments, Preferences and unsaved courses stay here.
         if (!activity && button.dataset.courseid && button.dataset.contextid && button.dataset.preferencesonly !== '1') {
             if (courseOpening) {
                 return courseOpening;
             }
+            clearSaved(button);
             courseOpening = new Promise(function(resolve, reject) {
                 require(['local_dixeo/course_settings'], function(CourseSettings) {
                     CourseSettings.open({
@@ -2537,6 +2727,9 @@ define([
                         tab: (button.dataset.initial || '') === 'feature:tutor' ? 'tutor' : 'filesync',
                         reload: !button.closest('form'),
                         formenabled: formEnabled(button),
+                        onsaved: function(result) {
+                            showSummary(button, result.summary);
+                        },
                     }).catch(connection.exception).then(resolve).catch(reject);
                 }, reject);
             }).finally(function() {

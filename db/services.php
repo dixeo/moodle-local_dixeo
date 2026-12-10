@@ -147,6 +147,15 @@ $functions = [
         'capabilities' => '',
     ],
 
+    // Save the course settings modal of one course, then start or pause what it brings.
+    'local_dixeo_save_course_settings' => [
+        'classname' => 'local_dixeo\\external\\save_course_settings',
+        'description' => 'Save the Dixeo switch and the course settings modal of one course',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'moodle/course:update',
+    ],
+
     // Test the Dixeo URL and API key, and save them when Dixeo accepts them.
     'local_dixeo_test_connection' => [
         'classname' => 'local_dixeo\\external\\test_connection',

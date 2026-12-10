@@ -19,22 +19,27 @@
 
     Body of the course settings modal: the Dixeo switch, then the File Sync and Tutor tabs.
     The tabs are hidden while the Dixeo switch is off (styles.css, from the switch state).
+    For a new course (newcourse) the rows hold the values a new course starts with and there is no status.
+    Each declined text names a setting that turns Off on save; the modal shows it under its row when it applies.
 
     Example context (json):
     {
-        "contextid": 30, "courseid": 3, "coursename": "Biology 101",
+        "contextid": 30, "courseid": 3, "coursename": "Biology 101", "newcourse": false, "basis": "da39a3ee",
+        "enableddefault": "0",
         "master": {"field": "local_dixeo__enabled", "title": "Dixeo is enabled", "desc": "If Dixeo is turned off…",
             "value": "1", "isswitch": true, "checked": true, "initiallabel": "On", "changedlabel": "Changed, was On"},
         "hastabs": true,
         "tabs": [
             {"id": "filesync", "label": "File Sync", "iconfilesync": true, "current": true, "filesync": true,
-             "cansync": true, "filesyncon": true, "canreadstatus": true, "rows": []},
+             "cansync": true, "filesyncon": true, "canreadstatus": true, "rows": [],
+             "declined": [{"field": "local_dixeo__filesync_enabled", "kind": "filesync", "text": "File Sync will be off"}]},
             {"id": "tutor", "label": "Tutor", "icontutor": true, "current": false, "filesync": false,
              "cansync": false, "rows": []}
         ]
     }
 }}
-<div class="ldx-cm" data-region="local_dixeo-course-settings" data-contextid="{{contextid}}" data-courseid="{{courseid}}">
+<div class="ldx-cm" data-region="local_dixeo-course-settings" data-contextid="{{contextid}}" data-courseid="{{courseid}}"
+    data-basis="{{basis}}" data-enableddefault="{{enableddefault}}"{{#newcourse}} data-newcourse="1"{{/newcourse}}>
     {{#master}}
     <div class="ldx-cm-card ldx-cm-master">
         {{> local_dixeo/site_settings_row }}
@@ -59,6 +64,9 @@
         <div class="ldx-cm-card ldx-cm-panel" role="tabpanel" id="ldx-cm-panel-{{id}}" aria-labelledby="ldx-cm-tab-{{id}}"
             data-region="local_dixeo-cm-panel" data-tab="{{id}}"{{^current}} hidden{{/current}}>
             {{#rows}}{{> local_dixeo/site_settings_row }}{{/rows}}
+            {{#declined}}
+            <p class="ldx-cm-declined" data-region="local_dixeo-cm-declined" data-for="{{field}}" data-kind="{{kind}}" hidden>{{text}}</p>
+            {{/declined}}
             {{#filesync}}
             {{#canreadstatus}}
             <div class="ldx-cm-status" data-region="local_dixeo-cm-status" hidden>

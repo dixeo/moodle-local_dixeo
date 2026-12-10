@@ -282,17 +282,25 @@ function local_dixeo_dixeo_settings(): array {
 /**
  * Body of the course settings modal, for core/fragment.
  *
- * @param array $args The course context, and tab: the tab to show first (filesync or tutor).
+ * A course context opens that course. A category context opens the modal of a course being created
+ * there, with the values a new course starts with.
+ *
+ * @param array $args The course or category context, and tab: the tab to show first (filesync or tutor).
  * @return string
  */
 function local_dixeo_output_fragment_course_settings(array $args): string {
     global $PAGE;
     $context = $args['context'];
-    if (!$context instanceof \context_course) {
+    if ($context instanceof \context_course) {
+        if (!\local_dixeo\service\settings_access::can_configure_course($context)) {
+            throw new \required_capability_exception($context, 'moodle/course:update', 'nopermissions', '');
+        }
+    } else if ($context instanceof \context_coursecat) {
+        if (!\local_dixeo\service\settings_access::can_configure_new_course($context)) {
+            throw new \required_capability_exception($context, 'moodle/course:create', 'nopermissions', '');
+        }
+    } else {
         throw new \moodle_exception('invalidcontext');
-    }
-    if (!\local_dixeo\service\settings_access::can_configure_course($context)) {
-        throw new \required_capability_exception($context, 'moodle/course:update', 'nopermissions', '');
     }
     $tab = clean_param($args['tab'] ?? '', PARAM_ALPHA);
     $modal = new \local_dixeo\output\course_settings_modal(

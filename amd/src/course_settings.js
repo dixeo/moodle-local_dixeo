@@ -17,7 +17,8 @@
  * Course settings modal: the Dixeo switch, and the File Sync and Tutor tabs of one course.
  *
  * The File Sync status line opens the course's file list in the same modal. Back to settings returns,
- * with unsaved changes kept.
+ * with unsaved changes kept. For an existing course the modal saves through local_dixeo_save_course_settings.
+ * For a course being created it hands its values to the course form, which saves them with the course.
  *
  * @module     local_dixeo/course_settings
  * @copyright  2026 Edunao SAS (contact@edunao.com)
@@ -41,7 +42,7 @@ define([
     const addToast = Toast.add;
     const {confirm, style} = Dialog;
     const ROW = Controls.SELECTORS;
-    const {bindControls, refreshRows, renderedValueOf, valueOf} = Controls;
+    const {bindControls, refreshRows, renderedValueOf, syncMulti, valueOf} = Controls;
 
     const SELECTORS = {
         root: '[data-region="local_dixeo-course-settings"]',
@@ -62,6 +63,7 @@ define([
         count: '[data-region="local_dixeo-cm-count"]',
         save: '[data-action="local_dixeo-cm-save"]',
         cancel: '[data-action="local_dixeo-cm-cancel"]',
+        declined: '[data-region="local_dixeo-cm-declined"]',
     };
 
     /** Seconds between status reads while files are being sent. */
@@ -269,19 +271,53 @@ define([
     };
 
     /**
+     * Setting key of an input, as component/key.
+     *
+     * @param {HTMLElement} input A setting input.
+     * @returns {string}
+     */
+    const keyOf = (input) => (input.dataset.dixeoSetting || '').replace('__', '/');
+
+    /**
+     * Make a value the input's starting value, so it counts as unchanged and Undo returns to it.
+     *
+     * @param {HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement} input A setting input.
+     * @param {string} value The value.
+     */
+    const setStartingValue = (input, value) => {
+        if (input.type === 'checkbox') {
+            input.defaultChecked = value === '1';
+            input.checked = value === '1';
+        } else if (input.tagName === 'SELECT') {
+            const chosen = new Set(input.multiple ? value.split(',').filter((item) => item !== '') : [value]);
+            [...input.options].forEach((option) => {
+                option.defaultSelected = chosen.has(option.value);
+                option.selected = chosen.has(option.value);
+            });
+        } else {
+            input.defaultValue = value;
+            input.value = value;
+        }
+    };
+
+    /**
      * Open the modal for one course.
      *
      * @param {Object} options
-     * @param {number} options.contextid Course context id.
-     * @param {number} options.courseid Course id.
+     * @param {number} options.contextid Course context id, or the category context id of a course being created.
+     * @param {number} options.courseid Course id, or 0 for a course being created.
      * @param {string} options.coursename Course name shown under the title.
      * @param {string} options.tab Tab to show first: filesync or tutor.
      * @param {boolean} options.reload Reload the page after a save; off inside a form, which would lose its edits.
-     * @param {boolean|null} [options.formenabled] The course form's "Enable Dixeo" switch, when opened from that form.
+     * @param {boolean|null} [options.formenabled] The new-course form's "Enable Dixeo" switch.
      *     It replaces the modal's own switch, and is saved with the form, not here.
+     * @param {Object|null} [options.values] Values already chosen for a new course, keyed by component/key.
+     * @param {Function|null} [options.onsave] New course: called with the chosen values, keyed by component/key.
+     * @param {Function|null} [options.onsaved] Existing course, without reload: called with the save result.
      * @returns {Promise}
      */
-    const open = async({contextid, courseid, coursename, tab, reload, formenabled = null}) => {
+    const open = async({contextid, courseid, coursename, tab, reload, formenabled = null, values = null,
+            onsave = null, onsaved = null}) => {
         const title = await getString('coursesettings_title', 'local_dixeo');
         const modal = await Modal.create({
             title,
@@ -308,7 +344,8 @@ define([
             return;
         }
         const footer = element.querySelector('.modal-footer');
-        // Opened from the course form, the form's switch stands for Dixeo: the modal's own switch is hidden,
+        const newcourse = root.dataset.newcourse === '1';
+        // Opened from the new-course form, the form's switch stands for Dixeo: the modal's own switch is hidden,
         // takes the form's value as its starting value, and is never saved here.
         const formmaster = formenabled === null ? null : root.querySelector(SELECTORS.master);
         if (formmaster) {
@@ -317,7 +354,20 @@ define([
             formmaster.disabled = true;
             formmaster.closest('.ldx-cm-master').hidden = true;
         }
-        const inputs = [...root.querySelectorAll(ROW.setting)].filter((input) => !input.disabled);
+        const all = [...root.querySelectorAll(ROW.setting)];
+        const inputs = all.filter((input) => !input.disabled);
+        // The values a new course starts with, for every row, including the ones this user may not change;
+        // values chosen earlier for it become the starting values.
+        const defaults = new Map(all.map((input) => [input, renderedValueOf(input)]));
+        if (newcourse && values) {
+            inputs.forEach((input) => {
+                const key = keyOf(input);
+                if (Object.prototype.hasOwnProperty.call(values, key)) {
+                    setStartingValue(input, String(values[key]));
+                }
+            });
+            root.querySelectorAll(ROW.multi).forEach(syncMulti);
+        }
         const initial = new Map(inputs.map((input) => [input, renderedValueOf(input)]));
         const master = root.querySelector(SELECTORS.master);
         const changed = (input) => initial.has(input) && valueOf(input) !== initial.get(input);
@@ -336,12 +386,45 @@ define([
             button.disabled = syncing || !on;
         };
 
+        // Each declined text sits under its row, and shows while saving would turn that setting Off.
+        root.querySelectorAll(SELECTORS.declined).forEach((text) => {
+            const row = root.querySelector(`[data-dixeo-setting="${text.dataset.for}"]`)?.closest(ROW.row);
+            if (row) {
+                row.after(text);
+            }
+        });
+        const paintDeclined = () => {
+            root.querySelectorAll(SELECTORS.declined).forEach((text) => {
+                const input = root.querySelector(`[data-dixeo-setting="${text.dataset.for}"]`);
+                text.hidden = !(input && input.checked && declines(text.dataset.kind, input));
+            });
+        };
+        /**
+         * Whether saving turns a setting that is On to Off, for a user who may not authorise it.
+         *
+         * @param {string} kind filesync, or block for a setting that needs a block.
+         * @param {HTMLInputElement} input The setting's switch.
+         * @returns {boolean}
+         */
+        const declines = (kind, input) => {
+            if (newcourse) {
+                // The creator's own choices are checked: Dixeo turned on against the default, or a changed row.
+                const choice = (formenabled && root.dataset.enableddefault !== '1') || valueOf(input) !== defaults.get(input);
+                return Boolean(formenabled) && choice;
+            }
+            if (!master || !master.checked) {
+                return false;
+            }
+            return kind === 'block' || initial.get(master) !== '1';
+        };
+
         // Strings arrive asynchronously: only the latest refresh writes them.
         let refreshes = 0;
         const refresh = async() => {
             const token = ++refreshes;
             refreshRows(root, changed);
             paintSyncNow();
+            paintDeclined();
             const total = pending().length;
             footer.querySelector(SELECTORS.save).disabled = total === 0;
             const dots = [...root.querySelectorAll(SELECTORS.panel)].map((panel) => [
@@ -368,15 +451,17 @@ define([
             footer.querySelector(SELECTORS.count).innerHTML = text;
         };
 
-        // Turning Dixeo on while File Sync is on sends the course's files when saved: say so first.
+        // Turning Dixeo on while File Sync is on sends the course's files when saved: say so first. A user who
+        // may not start File Sync is told that it stays off instead.
         const confirmMaster = async() => {
             const filesync = root.querySelector(SELECTORS.filesync);
             if (!master.checked || initial.get(master) === '1' || !filesync?.checked) {
                 return;
             }
+            const nosync = root.querySelector(`${SELECTORS.declined}[data-kind="filesync"]`) !== null;
             const [title, body, yes] = await getStrings([
                 {key: 'coursesettings_confirmon_title', component: 'local_dixeo'},
-                {key: 'coursesettings_confirmon', component: 'local_dixeo'},
+                {key: nosync ? 'coursesettings_confirmon_nosync' : 'coursesettings_confirmon', component: 'local_dixeo'},
                 {key: 'coursesettings_confirmon_yes', component: 'local_dixeo'},
             ]);
             if (!await confirm({title, body, yes})) {
@@ -599,23 +684,45 @@ define([
 
         footer.querySelector(SELECTORS.save).addEventListener('click', async(e) => {
             const button = e.currentTarget;
+            if (newcourse) {
+                // Every value that differs from the new-course default goes to the form.
+                const chosen = {};
+                inputs.filter((input) => input !== formmaster && valueOf(input) !== defaults.get(input)).forEach((input) => {
+                    chosen[keyOf(input)] = valueOf(input);
+                });
+                close();
+                if (onsave) {
+                    onsave(chosen);
+                }
+                return;
+            }
             const settings = pending().map((input) => {
                 const [component, name] = (input.dataset.dixeoSetting || '').split('__');
                 return {component, name, value: valueOf(input)};
             });
-            // Dixeo itself first, so the course is on before its features change.
-            settings.sort((a, b) => Number(b.name === 'enabled') - Number(a.name === 'enabled'));
             button.disabled = true;
+            let result = null;
             try {
-                await call('local_dixeo_save_settings', {contextid, settings}, Network.TIMEOUT_ACTION_MS);
+                result = await call('local_dixeo_save_course_settings', {courseid, basis: root.dataset.basis, settings},
+                    Network.TIMEOUT_ACTION_MS);
             } catch (error) {
                 button.disabled = false;
+                if (error && error.errorcode === 'settings_changed') {
+                    const [title, ok] = await getStrings([
+                        {key: 'error', component: 'core'},
+                        {key: 'ok', component: 'core'},
+                    ]);
+                    await Dialog.alert({title, body: error.message, ok});
+                    return;
+                }
                 errors.exception(error);
                 return;
             }
             close();
             if (reload) {
                 window.location.reload();
+            } else if (onsaved) {
+                onsaved(result);
             } else {
                 addToast(await getString('changessaved'));
             }
