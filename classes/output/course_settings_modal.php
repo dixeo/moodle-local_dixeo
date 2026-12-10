@@ -16,6 +16,7 @@
 
 namespace local_dixeo\output;
 
+use local_dixeo\service\settings_access;
 use renderable;
 use renderer_base;
 use templatable;
@@ -86,6 +87,7 @@ class course_settings_modal implements renderable, templatable {
             // Sync now starts disabled while File Sync is off; the modal keeps it in step with the switch.
             $tabs[] = ['id' => 'filesync', 'iconfilesync' => true, 'rows' => $filesync, 'filesync' => true,
                 'cansync' => $cansync, 'filesyncon' => !empty($filesync[0]['checked']),
+                'canreadstatus' => settings_access::can_read_sync_status($this->context),
                 'label' => get_string('sitesettings_global_filesync', 'local_dixeo')];
         }
         if ($tutor) {

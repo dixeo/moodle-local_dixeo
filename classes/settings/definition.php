@@ -32,6 +32,9 @@ final class definition {
     /** @var string[] Control types the catalogue accepts. */
     public const TYPES = ['bool', 'select', 'multiselect', 'text', 'number', 'textarea'];
 
+    /** @var string[] Tabs of the course settings modal a course setting can appear in, in tab order. */
+    public const COURSE_TABS = ['filesync', 'tutor'];
+
     /**
      * Store one catalogue setting.
      *
@@ -58,6 +61,8 @@ final class definition {
      * @param int|null $min Inclusive lower bound for a number, or null when the number is unbounded.
      * @param int|null $max Inclusive upper bound for a number, or null when the number is unbounded.
      * @param string|null $editcapability Extra capability for writes below the Dixeo level, or null when none.
+     * @param string|null $coursetab Course settings modal tab the course row appears in, or null when it has none.
+     * @param string|null $courseblock Block, without the block_ prefix, that a course needs while this bool is On.
      */
     public function __construct(
         /** @var string Storage key, unique across all catalogue components. */
@@ -106,6 +111,10 @@ final class definition {
         private ?int $max = null,
         /** @var string|null Extra capability for writes below the Dixeo level. */
         private ?string $editcapability = null,
+        /** @var string|null Course settings modal tab of the course row. */
+        private ?string $coursetab = null,
+        /** @var string|null Block a course needs while this bool is On. */
+        private ?string $courseblock = null,
     ) {
     }
 
@@ -232,6 +241,28 @@ final class definition {
             $editcapability = $raw['editcapability'];
         }
         [$min, $max] = self::require_number_range($key, $type, $default, $raw);
+        $coursetab = null;
+        if (array_key_exists('coursetab', $raw)) {
+            if (!is_string($raw['coursetab']) || !in_array($raw['coursetab'], self::COURSE_TABS, true)) {
+                throw new \coding_exception("Dixeo setting \"{$key}\" has unknown coursetab.");
+            }
+            if (!in_array('course', $levels, true)) {
+                throw new \coding_exception("Dixeo setting \"{$key}\" can declare coursetab only with the course level.");
+            }
+            $coursetab = $raw['coursetab'];
+        }
+        $courseblock = null;
+        if (array_key_exists('courseblock', $raw)) {
+            if (!is_string($raw['courseblock']) || !preg_match('/^[a-z][a-z0-9_]*$/', $raw['courseblock'])) {
+                throw new \coding_exception("Dixeo setting \"{$key}\" must declare courseblock as a block name.");
+            }
+            if ($type !== 'bool' || !in_array('course', $levels, true)) {
+                throw new \coding_exception(
+                    "Dixeo setting \"{$key}\" can declare courseblock only for a bool with the course level."
+                );
+            }
+            $courseblock = $raw['courseblock'];
+        }
 
         return new self(
             $key,
@@ -257,6 +288,8 @@ final class definition {
             $min,
             $max,
             $editcapability,
+            $coursetab,
+            $courseblock,
         );
     }
 
@@ -656,5 +689,23 @@ final class definition {
      */
     public function get_edit_capability(): ?string {
         return $this->editcapability;
+    }
+
+    /**
+     * Course settings modal tab the course row appears in, or null when the modal does not show it.
+     *
+     * @return string|null One of {@see self::COURSE_TABS}.
+     */
+    public function get_course_tab(): ?string {
+        return $this->coursetab;
+    }
+
+    /**
+     * Block, without the block_ prefix, that a course needs while this bool is On, or null when none.
+     *
+     * @return string|null
+     */
+    public function get_course_block(): ?string {
+        return $this->courseblock;
     }
 }

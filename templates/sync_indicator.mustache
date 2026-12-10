@@ -13,6 +13,7 @@
     * tooltip - Tooltip text for the button
     * badgelabel - Optional file count shown on the pill
     * canmanagesync - Whether the user may enable, pause, or turn off sync
+    * canconfigure - Whether the pill opens the course settings modal
 
     Example context (json):
     {
@@ -22,6 +23,7 @@
         "status": "synchronized",
         "enabled": true,
         "canmanagesync": true,
+        "canconfigure": true,
         "statusclass": "synchronized",
         "tooltip": "Files synchronized"
     }
@@ -36,8 +38,10 @@
             class="dixeo-sync-btn dixeo-sync-btn--{{statusclass}}"
             title="{{#str}}filesync_title, local_dixeo{{/str}}: {{tooltip}}"
             aria-label="{{#str}}filesync_title, local_dixeo{{/str}}: {{tooltip}}"
+            {{#canconfigure}}
             aria-haspopup="dialog"
             data-action="local-dixeo-settings-open"
+            {{/canconfigure}}
             data-contextid="{{contextid}}"
             data-courseid="{{courseid}}"
             data-course-name="{{coursename}}"

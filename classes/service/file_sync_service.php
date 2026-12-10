@@ -173,26 +173,22 @@ class file_sync_service {
     }
 
     /**
-     * Turn file sync on or leave it paused for a course that has just been created.
+     * Turn the operational row on for a course and queue its first sync.
      *
-     * Always stores the course setting from the Dixeo default for new courses, including Off.
-     * The operational row is created only when that value is On. The site setting authorises
-     * the change, so the course creator does not need local/dixeo:syncfiles or moodle/course:update.
-     * Where Dixeo is off for the course, only the setting is stored.
+     * The caller has authorised the start; no capability is checked here. Does nothing while the course
+     * waits for a remote deletion, and queues nothing while Dixeo is off for the course.
      *
-     * @param int $courseid The new course ID.
-     * @param int $userid The user who created the course.
-     * @return void
+     * @param int $courseid The course ID.
+     * @param int $userid The user recorded as enabling sync.
+     * @return bool Whether the row is enabled afterwards.
      */
-    public function enable_new_course(int $courseid, int $userid): void {
-        $default = (new config())->new_course_default_value('local_dixeo', 'filesync_enabled');
-        $enabled = $default === '1';
-        // The course keeps its File Sync value while Dixeo is off there; nothing is sent until it is on.
-        $this->write_filesync_setting($courseid, $enabled ? '1' : '0');
-        if (!$this->dixeo_enabled($courseid)) {
-            return;
+    public function start_course_sync(int $courseid, int $userid): bool {
+        $this->apply_course_filesync($courseid, $userid, true);
+        if (!$this->is_enabled($courseid)) {
+            return false;
         }
-        $this->apply_course_filesync($courseid, $userid, $enabled);
+        $this->queue_sync($courseid);
+        return true;
     }
 
     /**

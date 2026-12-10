@@ -18,10 +18,11 @@
  * Event observer for file sync triggers.
  *
  * Listens to course creation, course module events, and the course file sync setting.
- * A new course stores that setting from the Dixeo default for new courses. Module changes
- * queue a sync only when that course already has sync on. Saving the course file sync
- * setting updates the operational flag and does not delete files. The service refuses
- * sync when Dixeo is off for the course.
+ * A new course receives the new-course defaults of the retained course settings. Module changes
+ * queue a sync only when that course already has sync on. Storing File Sync Off pauses the
+ * operational flag and does not delete files; File Sync starts only through
+ * {@see \local_dixeo\service\course_dixeo_service}. The service refuses sync when Dixeo is off
+ * for the course.
  *
  * @package    local_dixeo
  * @copyright  2025 Edunao SAS (contact@edunao.com)
@@ -37,7 +38,6 @@ use core\event\course_module_updated;
 use core\event\course_module_deleted;
 use local_dixeo\event\setting_updated;
 use local_dixeo\external\service_factory;
-use local_dixeo\service\consent_service;
 
 /**
  * Observer for file sync related events.
@@ -47,7 +47,9 @@ class file_sync_observer {
     private const FILE_MODULE_TYPES = ['resource', 'folder', 'scorm'];
 
     /**
-     * Store the new-course Dixeo switch and File Sync defaults, and start sync when both are on.
+     * Store the new-course defaults of the retained course settings.
+     *
+     * Nothing starts here: the course form hook applies the creator's choices once the course is complete.
      *
      * @param course_created $event The event.
      * @return void
@@ -58,23 +60,14 @@ class file_sync_observer {
             return;
         }
 
-        // The course's own Dixeo switch first: the File Sync default below checks it.
-        service_factory::get_settings_config()->apply_new_course_default(
-            'local_dixeo',
-            'enabled',
-            \context_course::instance($courseid)
-        );
-        service_factory::get_file_sync_service()->enable_new_course($courseid, (int) $event->userid);
+        service_factory::get_settings_config()->copy_course_defaults(\context_course::instance($courseid));
     }
 
     /**
-     * Keep the operational file sync flag aligned with the stored course setting.
+     * Pause the operational file sync flag when the course setting is stored Off.
      *
-     * Does not write the setting again. Off does not delete remote files. A restored value
-     * reaches this observer only when the restorer holds local/dixeo:syncfiles, or when the
-     * write is a system restore. A restored On still starts sync only when Dixeo runs in the
-     * course and the restoring user may manage file sync and has accepted the current terms;
-     * otherwise the stored value waits for a later change by an authorised user.
+     * Does not write the setting again, and Off does not delete remote files. Copied defaults and
+     * restored values are left to the service that wrote them. Storing On never starts sync here.
      *
      * @param setting_updated $event The event.
      * @return void
@@ -85,6 +78,9 @@ class file_sync_observer {
         if ($component !== 'local_dixeo' || $name !== 'filesync_enabled') {
             return;
         }
+        if (!empty($event->other['defaultcopy']) || !empty($event->other['restored'])) {
+            return;
+        }
         if ($event->contextlevel != CONTEXT_COURSE) {
             return;
         }
@@ -93,26 +89,13 @@ class file_sync_observer {
             return;
         }
 
-        $config = service_factory::get_settings_config();
-        $value = $config->get('local_dixeo', 'filesync_enabled', $event->get_context())->get_value();
-        // A restored On starts sync only where Dixeo runs and the restoring user may manage file sync
-        // and has accepted the terms.
-        if (
-            !empty($event->other['restored'])
-            && $value === '1'
-            && (
-                !$config->enabled_for($event->get_context())
-                || !has_capability('local/dixeo:syncfiles', $event->get_context(), (int) $event->userid)
-                || !(new consent_service())->terms_current((int) $event->userid)
-            )
-        ) {
+        $value = service_factory::get_settings_config()
+            ->get('local_dixeo', 'filesync_enabled', $event->get_context())
+            ->get_value();
+        if ($value === '1') {
             return;
         }
-        service_factory::get_file_sync_service()->apply_course_filesync(
-            $courseid,
-            (int) $event->userid,
-            $value === '1'
-        );
+        service_factory::get_file_sync_service()->apply_course_filesync($courseid, (int) $event->userid, false);
     }
 
     /**

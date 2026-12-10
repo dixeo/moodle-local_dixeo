@@ -222,6 +222,7 @@ function local_dixeo_dixeo_settings(): array {
             'retain' => true,
             'retainparent' => 'filesync_enabled_default',
             'editcapability' => 'local/dixeo:syncfiles',
+            'coursetab' => 'filesync',
         ],
         [
             'key' => 'filesync_pill',
@@ -290,7 +291,9 @@ function local_dixeo_output_fragment_course_settings(array $args): string {
     if (!$context instanceof \context_course) {
         throw new \moodle_exception('invalidcontext');
     }
-    require_capability('moodle/course:update', $context);
+    if (!\local_dixeo\service\settings_access::can_configure_course($context)) {
+        throw new \required_capability_exception($context, 'moodle/course:update', 'nopermissions', '');
+    }
     $tab = clean_param($args['tab'] ?? '', PARAM_ALPHA);
     $modal = new \local_dixeo\output\course_settings_modal(
         $context,

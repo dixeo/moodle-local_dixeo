@@ -17,8 +17,8 @@
 /**
  * Event observers for the Dixeo plugin.
  *
- * Defines event handlers for file sync. A new course stores the course file sync
- * setting from the Dixeo default. Saving that setting updates the operational flag.
+ * Defines event handlers for file sync. A new course stores the new-course defaults of
+ * the retained course settings. Storing File Sync Off pauses the operational flag.
  * Module changes queue a sync when that course already has sync on. Deleting a course
  * or a user queues the erasure of its tutor conversations at Dixeo.
  *
@@ -35,7 +35,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 $observers = [
-    // Stores the new-course file sync default as part of course creation.
+    // Stores the new-course defaults of the retained course settings as part of course creation.
     // Internal so the stored setting is visible before the surrounding transaction commits.
     [
         'eventname' => '\core\event\course_created',
@@ -44,18 +44,10 @@ $observers = [
         'priority' => 0,
     ],
 
-    // Keep the operational file sync flag aligned with the course setting.
+    // Pause the operational file sync flag when the course setting is stored Off.
     [
         'eventname' => '\local_dixeo\event\setting_updated',
         'callback' => '\local_dixeo\observer\file_sync_observer::setting_updated',
-        'internal' => true,
-        'priority' => 0,
-    ],
-
-    // Add the Dixeo blocks to a course when Dixeo or the tutor is turned on there.
-    [
-        'eventname' => '\local_dixeo\event\setting_updated',
-        'callback' => '\local_dixeo\observer\course_blocks_observer::setting_updated',
         'internal' => true,
         'priority' => 0,
     ],

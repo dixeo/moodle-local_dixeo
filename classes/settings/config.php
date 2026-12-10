@@ -53,7 +53,7 @@ final class config {
     /** @var int Seconds a request reuses a course's master switch value. */
     private const ENABLED_MEMO_TTL = 30;
 
-    /** @var bool True while {@see self::copy_activity_defaults()} stores the Dixeo values. */
+    /** @var bool True while {@see self::copy_activity_defaults()} or {@see self::copy_course_defaults()} stores defaults. */
     private bool $copyingdefaults = false;
 
     /** @var bool True while {@see self::restore_value()} stores a value from a backup. */
@@ -310,6 +310,38 @@ final class config {
                 }
                 $value = $this->get($definition->get_component(), $definition->get_key(), $system)->get_value();
                 $this->set($definition->get_component(), $definition->get_key(), $context, $value, false);
+            }
+        } finally {
+            $this->copyingdefaults = false;
+        }
+    }
+
+    /**
+     * Store the new-course default of every retained course setting the course has no value for.
+     *
+     * The value is the Dixeo value of the setting's retainparent, else its shipped default. A stored
+     * value is kept, so a second call writes nothing. The site defaults authorise the writes, so no
+     * capability is checked. Each resulting setting_updated event carries other['defaultcopy'] = true.
+     *
+     * @param \context_course $context The course.
+     */
+    public function copy_course_defaults(\context_course $context): void {
+        $this->copyingdefaults = true;
+        try {
+            foreach (catalogue::load() as $definition) {
+                if (!$definition->retains_value() || !in_array(resolver::LAYER_COURSE, $definition->get_levels(), true)) {
+                    continue;
+                }
+                if ($this->read_course($definition, $context) !== null) {
+                    continue;
+                }
+                $this->set(
+                    $definition->get_component(),
+                    $definition->get_key(),
+                    $context,
+                    $this->retained_parent_value($definition),
+                    false
+                );
             }
         } finally {
             $this->copyingdefaults = false;

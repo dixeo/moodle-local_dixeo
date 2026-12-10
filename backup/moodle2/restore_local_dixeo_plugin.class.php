@@ -23,6 +23,7 @@
  */
 
 use local_dixeo\external\service_factory;
+use local_dixeo\service\course_dixeo_service;
 use local_dixeo\settings\catalogue;
 use local_dixeo\settings\resolver;
 
@@ -32,7 +33,8 @@ use local_dixeo\settings\resolver;
  * A value whose setting is not in this site's catalogue at that level, or that the catalogue
  * refuses, is skipped. Each write is marked as restored in its setting_updated event. Restore
  * does not fire course_created, so a restored course also receives the new-course default of
- * every retained setting the backup did not carry.
+ * every retained setting the backup did not carry. File Sync then starts only when the restoring
+ * user may start it, and no block is added: the course keeps the blocks of its backup.
  */
 class restore_local_dixeo_plugin extends restore_local_plugin {
     /**
@@ -72,27 +74,11 @@ class restore_local_dixeo_plugin extends restore_local_plugin {
     }
 
     /**
-     * Give the restored course the new-course default of each retained setting it has no value for.
+     * Give the restored course the defaults it has no value for, and start what the restoring user may start.
      */
     public function after_restore_course(): void {
-        global $DB;
-
         $context = context_course::instance((int) $this->task->get_courseid());
-        $config = service_factory::get_settings_config();
-        foreach (catalogue::load() as $definition) {
-            if (!$definition->retains_value() || !in_array(resolver::LAYER_COURSE, $definition->get_levels(), true)) {
-                continue;
-            }
-            $stored = $DB->record_exists(\local_dixeo\settings\config::TABLE, [
-                'contextid' => $context->id,
-                'component' => $definition->get_component(),
-                'name' => $definition->get_key(),
-            ]);
-            if ($stored) {
-                continue;
-            }
-            $config->apply_new_course_default($definition->get_component(), $definition->get_key(), $context);
-        }
+        (new course_dixeo_service())->apply_restore($context, (int) $this->task->get_userid());
     }
 
     /**

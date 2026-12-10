@@ -18,8 +18,9 @@
  * Hook callback for injecting the sync indicator into pages.
  *
  * Injects the file sync pill into course pages where Dixeo is on, for users with the
- * appropriate capability. With file sync off the pill shows its paused state. The pill
- * opens the Dixeo settings modal on the Status tab.
+ * appropriate capability. With file sync off the pill shows its paused state. For a user who
+ * may configure the course, the pill opens the course settings modal; for anyone else it only
+ * shows the status.
  *
  * @package    local_dixeo
  * @copyright  2025 Edunao SAS (contact@edunao.com)
@@ -33,6 +34,7 @@ use core\hook\output\before_footer_html_generation;
 use core\hook\output\before_standard_top_of_body_html_generation;
 use local_dixeo\admin_setting_modal_open;
 use local_dixeo\external\service_factory;
+use local_dixeo\service\settings_access;
 
 /**
  * Callback class for injecting sync indicator.
@@ -123,6 +125,8 @@ class sync_indicator_injector {
         $templatecontext['contextid'] = $context->id;
         $templatecontext['coursename'] = $COURSE->fullname;
         $templatecontext['footer'] = $placement === 'footer';
+        $canconfigure = settings_access::can_configure_course($context);
+        $templatecontext['canconfigure'] = $canconfigure;
 
         // Render the indicator.
         $html = $OUTPUT->render_from_template('local_dixeo/sync_indicator', $templatecontext);
@@ -130,8 +134,10 @@ class sync_indicator_injector {
         // Add the HTML to the page.
         $hook->add_html($html);
 
-        // The pill keeps polling. The settings modal opens on the Status tab.
-        $PAGE->requires->js_call_amd('local_dixeo/settings_modal', 'init');
+        // The pill keeps polling. Only a user who may configure the course can open the settings modal.
+        if ($canconfigure) {
+            $PAGE->requires->js_call_amd('local_dixeo/settings_modal', 'init');
+        }
         $PAGE->requires->js_call_amd('local_dixeo/sync_indicator', 'init', [
             $COURSE->id,
             $status->status,
