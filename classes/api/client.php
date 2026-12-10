@@ -280,15 +280,6 @@ class client {
             ? json_last_error_msg()
             : 'Decoded JSON was not an object/array';
 
-        // Log metadata only — never response bodies (may contain course content or PII).
-        debugging(sprintf(
-            'Dixeo API Response - HTTP %d, bytes=%d, content_type=%s, url=%s',
-            $httpcode,
-            $responsebytes,
-            $contenttype !== '' ? $contenttype : 'n/a',
-            $url !== '' ? $url : 'n/a'
-        ), DEBUG_DEVELOPER);
-
         // Handle 204 No Content (e.g., DELETE responses) — no body to parse.
         if ($httpcode === 204) {
             return [];
@@ -297,6 +288,14 @@ class client {
         // Successful responses: unwrap the optional 'data' key when present.
         if ($httpcode >= 200 && $httpcode < 300) {
             if (!is_array($data)) {
+                $this->log_failure(sprintf(
+                    'Dixeo API invalid response - HTTP %d, bytes=%d, content_type=%s, json_error=%s, url=%s',
+                    $httpcode,
+                    $responsebytes,
+                    $contenttype !== '' ? $contenttype : 'n/a',
+                    $jsonerror,
+                    $url !== '' ? $url : 'n/a'
+                ));
                 throw new api_exception(
                     'invalid_response',
                     'Invalid JSON response from Dixeo API',
@@ -314,14 +313,26 @@ class client {
         // Error responses follow RFC 7807 (Problem Details); proxy errors may carry no JSON body.
         $errortype = is_array($data) ? (string) ($data['type'] ?? 'unknown_error') : 'unknown_error';
         $errortitle = is_array($data) ? (string) ($data['title'] ?? '') : '';
-        debugging(sprintf(
+        $this->log_failure(sprintf(
             'Dixeo API Error - HTTP %d, type=%s, title=%s, url=%s',
             $httpcode,
             $errortype,
             $errortitle !== '' ? $errortitle : 'n/a',
             $url !== '' ? $url : 'n/a'
-        ), DEBUG_DEVELOPER);
+        ));
         throw api_exception::from_response(is_array($data) ? $data : [], $httpcode);
+    }
+
+    /**
+     * Report a failed API answer to developers through debugging().
+     *
+     * Only metadata is reported, never the response body, which may contain course content or
+     * personal data. A successful answer is not reported, so pages that read Dixeo stay clean.
+     *
+     * @param string $message Metadata of the failed answer.
+     */
+    private function log_failure(string $message): void {
+        debugging($message, DEBUG_DEVELOPER);
     }
 
     /**

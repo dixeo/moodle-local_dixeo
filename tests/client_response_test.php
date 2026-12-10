@@ -70,7 +70,7 @@ final class client_response_test extends \advanced_testcase {
         try {
             $this->parse($body, $httpcode);
         } catch (api_exception $e) {
-            $this->resetDebugging();
+            $this->assertDebuggingCalled();
             return $e;
         }
         $this->fail('Expected an api_exception');
@@ -114,6 +114,6 @@ final class client_response_test extends \advanced_testcase {
 
     public function test_success_unwraps_data(): void {
         $this->assertSame(['credits' => 5], $this->parse('{"data":{"credits":5}}', 200));
-        $this->resetDebugging();
+        $this->assertDebuggingNotCalled();
     }
 }
