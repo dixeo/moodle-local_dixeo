@@ -14,7 +14,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Dixeo confirmation and message dialogs: vertically centred, with the Dixeo footer buttons.
+ * Dixeo confirmation and message dialogs: vertically centred, with a header, a body and a footer
+ * that each have their own background, and the Dixeo footer buttons.
  *
  * @module     local_dixeo/dialog
  * @copyright  2026 Edunao SAS (contact@edunao.com)
@@ -80,6 +81,7 @@ define([
             removeOnClose: true,
         });
         style(modal);
+        modal.getRoot()[0].classList.add('ldx-dialog');
         return new Promise((resolve) => {
             let confirmed = false;
             modal.getRoot().on(danger ? ModalEvents.delete : ModalEvents.save, () => {
@@ -107,6 +109,7 @@ define([
             removeOnClose: true,
         });
         style(modal);
+        modal.getRoot()[0].classList.add('ldx-dialog');
         return new Promise((resolve) => {
             modal.getRoot().on(ModalEvents.hidden, () => resolve());
             modal.show();
