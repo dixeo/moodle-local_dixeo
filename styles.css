@@ -2359,6 +2359,7 @@ body.darkmode:not(.dixeo-teacher-advanced):not(.pagelayout-admin):not(.path-admi
 
 /* Dixeo site page (site_settings.php). */
 .ldx-page {
+    --ldx-page-offset: 72px;
     display: flex;
     gap: 40px;
     align-items: flex-start;
@@ -2416,9 +2417,14 @@ body.darkmode:not(.dixeo-teacher-advanced):not(.pagelayout-admin):not(.path-admi
 }
 
 @media (min-width: 992px) {
-    /* The cards start level with the first menu link, below the logo and title. */
+    /* The cards and the logo start at the same offset, so the logo is level with the first card. */
     .ldx-page-main {
-        padding-top: 72px;
+        padding-top: var(--ldx-page-offset);
+    }
+
+    /* A margin, not padding: it moves where the sticky column starts, but adds no gap once it is stuck. */
+    .ldx-side {
+        margin-top: var(--ldx-page-offset);
     }
 }
 
