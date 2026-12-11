@@ -72,4 +72,40 @@ final class course_settings_modal_test extends \advanced_testcase {
         $this->assertSame($on, $master['titleon']);
         $this->assertSame($off, $master['titleoff']);
     }
+
+    /**
+     * Every turn-on confirmation string, titles included, is translated in every pack and sorted by key.
+     */
+    public function test_turn_on_titles_exist_in_every_pack(): void {
+        $english = $this->plugin_strings('en');
+        $keys = array_values(array_filter(array_keys($english), static function (string $key): bool {
+            return str_starts_with($key, 'coursesettings_confirmon');
+        }));
+        $sorted = $keys;
+        sort($sorted, SORT_STRING);
+        $this->assertSame($sorted, $keys);
+        $this->assertContains('coursesettings_confirmon_title', $keys);
+        $this->assertContains('coursesettings_confirmon_title_nosync', $keys);
+        $this->assertSame('Turn on Dixeo', $english['coursesettings_confirmon_title_nosync']);
+
+        foreach (['de', 'es', 'fr', 'it', 'pt'] as $lang) {
+            $strings = $this->plugin_strings($lang);
+            foreach ($keys as $key) {
+                $this->assertArrayHasKey($key, $strings, $lang . ' ' . $key);
+                $this->assertNotSame($english[$key], $strings[$key], $lang . ' ' . $key);
+            }
+        }
+    }
+
+    /**
+     * Strings of one local_dixeo language pack.
+     *
+     * @param string $lang Language code.
+     * @return array
+     */
+    private function plugin_strings(string $lang): array {
+        $string = [];
+        include(__DIR__ . "/../../lang/{$lang}/local_dixeo.php");
+        return $string;
+    }
 }

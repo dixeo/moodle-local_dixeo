@@ -124,6 +124,7 @@ $string['coursesettings_confirmon_new'] = 'Wenn der Kurs mit eingeschalteter Dat
 $string['coursesettings_confirmon_nosync'] = 'Beim Speichern wird Dixeo in diesem Kurs aktiviert. Sie dürfen die Dateisynchronisierung nicht einschalten. Bitten Sie daher eine berechtigte Person, sie zu aktivieren.';
 $string['coursesettings_confirmon_nosync_new'] = 'Wenn der Kurs erstellt wird, wird Dixeo darin aktiviert. Sie dürfen die Dateisynchronisierung nicht einschalten. Bitten Sie daher eine berechtigte Person, sie zu aktivieren.';
 $string['coursesettings_confirmon_title'] = 'Dixeo mit aktiver Dateisynchronisierung einschalten';
+$string['coursesettings_confirmon_title_nosync'] = 'Dixeo einschalten';
 $string['coursesettings_confirmon_yes'] = 'Dixeo einschalten';
 $string['coursesettings_default'] = 'Standard: {$a}';
 $string['coursesettings_delete'] = 'Dateien dieses Kurses aus Dixeo löschen…';

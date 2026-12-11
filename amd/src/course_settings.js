@@ -357,6 +357,8 @@ define([
         // The values a new course starts with, for every row, including the ones this user may not change;
         // values chosen earlier for it become the starting values.
         const defaults = new Map(all.map((input) => [input, renderedValueOf(input)]));
+        // A disabled switch is never saved, so its stored value counts, not what it shows.
+        const isOn = (input) => (input.disabled ? defaults.get(input) === '1' : input.checked);
         if (newcourse && values) {
             inputs.forEach((input) => {
                 const key = keyOf(input);
@@ -391,10 +393,14 @@ define([
                 row.after(text);
             }
         });
+        // A disabled File Sync switch that saving turns Off shows Off while its text shows.
         const paintDeclined = () => {
             root.querySelectorAll(SELECTORS.declined).forEach((text) => {
                 const input = root.querySelector(`[data-dixeo-setting="${text.dataset.for}"]`);
-                text.hidden = !(input && input.checked && declines(text.dataset.kind, input));
+                text.hidden = !(input && isOn(input) && declines(text.dataset.kind, input));
+                if (input && input.disabled && text.dataset.kind === 'filesync') {
+                    input.checked = text.hidden ? defaults.get(input) === '1' : false;
+                }
             });
         };
         /**
@@ -464,14 +470,15 @@ define([
         // may not start File Sync is told that it stays off instead.
         const confirmMaster = async() => {
             const filesync = root.querySelector(SELECTORS.filesync);
-            if (!master.checked || initial.get(master) === '1' || !filesync?.checked) {
+            if (!master.checked || initial.get(master) === '1' || !filesync || !isOn(filesync)) {
                 return;
             }
             const nosync = root.querySelector(`${SELECTORS.declined}[data-kind="filesync"]`) !== null;
             // A new course sends nothing when the modal is saved: its settings are applied when it is created.
             const bodykey = (nosync ? 'coursesettings_confirmon_nosync' : 'coursesettings_confirmon') + (newcourse ? '_new' : '');
+            const titlekey = nosync ? 'coursesettings_confirmon_title_nosync' : 'coursesettings_confirmon_title';
             const [title, body, yes] = await getStrings([
-                {key: 'coursesettings_confirmon_title', component: 'local_dixeo'},
+                {key: titlekey, component: 'local_dixeo'},
                 {key: bodykey, component: 'local_dixeo'},
                 {key: 'coursesettings_confirmon_yes', component: 'local_dixeo'},
             ]);
@@ -634,7 +641,7 @@ define([
             if (e.target.closest(SELECTORS.deletelink)) {
                 // The text says File Sync is turned off only when it is on, saved or not.
                 const filesync = root.querySelector(SELECTORS.filesync);
-                const filesyncon = Boolean(filesync?.checked) || initial.get(filesync) === '1';
+                const filesyncon = (filesync ? isOn(filesync) : false) || initial.get(filesync) === '1';
                 const [title, body, yes] = await getStrings([
                     {key: 'coursesettings_delete_title', component: 'local_dixeo'},
                     {

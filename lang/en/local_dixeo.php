@@ -124,6 +124,7 @@ $string['coursesettings_confirmon_new'] = 'When the course is created with File 
 $string['coursesettings_confirmon_nosync'] = 'When you save, Dixeo will be enabled in this course. You are not allowed to turn File Sync on, so please ask someone with permission to enable it.';
 $string['coursesettings_confirmon_nosync_new'] = 'When the course is created, Dixeo will be enabled in it. You are not allowed to turn File Sync on, so please ask someone with permission to enable it.';
 $string['coursesettings_confirmon_title'] = 'Turn on Dixeo with File Sync on';
+$string['coursesettings_confirmon_title_nosync'] = 'Turn on Dixeo';
 $string['coursesettings_confirmon_yes'] = 'Turn on Dixeo';
 $string['coursesettings_default'] = 'Default: {$a}';
 $string['coursesettings_delete'] = 'Delete this course\'s files from Dixeo…';

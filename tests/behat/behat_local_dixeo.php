@@ -61,4 +61,29 @@ class behat_local_dixeo extends behat_base {
     public function dixeo_is_on(): void {
         \testing_util::get_data_generator()->get_plugin_generator('local_dixeo')->enable_dixeo();
     }
+
+    // phpcs:disable moodle.Files.LineLength.TooLong
+    /**
+     * Store a Dixeo setting for the site, or for one course.
+     *
+     * The write is trusted: no capability is checked.
+     *
+     * @Given /^the Dixeo setting "(?P<component>[^"]*)" "(?P<key>[^"]*)" is "(?P<value>[^"]*)"(?: in course "(?P<shortname>[^"]*)")?$/
+     * @param string $component Frankenstyle component.
+     * @param string $key Catalogue key.
+     * @param string $value Stored value.
+     * @param string $shortname Course short name, or empty for the site.
+     */
+    public function the_dixeo_setting_is(string $component, string $key, string $value, string $shortname = ''): void {
+        global $DB;
+
+        if ($shortname === '') {
+            $context = \context_system::instance();
+        } else {
+            $courseid = $DB->get_field('course', 'id', ['shortname' => $shortname], MUST_EXIST);
+            $context = \context_course::instance($courseid);
+        }
+        \local_dixeo\external\service_factory::get_settings_config()->set($component, $key, $context, $value, false);
+    }
+    // phpcs:enable moodle.Files.LineLength.TooLong
 }

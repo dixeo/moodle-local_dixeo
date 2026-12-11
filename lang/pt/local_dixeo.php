@@ -124,6 +124,7 @@ $string['coursesettings_confirmon_new'] = 'Quando a disciplina for criada com a 
 $string['coursesettings_confirmon_nosync'] = 'Ao guardar, o Dixeo será ativado nesta disciplina. Não tem permissão para ativar a sincronização de ficheiros, por isso peça a alguém com permissão que a ative.';
 $string['coursesettings_confirmon_nosync_new'] = 'Quando a disciplina for criada, o Dixeo será ativado nela. Não tem permissão para ativar a sincronização de ficheiros, por isso peça a alguém com permissão que a ative.';
 $string['coursesettings_confirmon_title'] = 'Ativar o Dixeo com a sincronização de ficheiros ativada';
+$string['coursesettings_confirmon_title_nosync'] = 'Ativar o Dixeo';
 $string['coursesettings_confirmon_yes'] = 'Ativar o Dixeo';
 $string['coursesettings_default'] = 'Predefinição: {$a}';
 $string['coursesettings_delete'] = 'Eliminar os ficheiros desta disciplina do Dixeo…';
