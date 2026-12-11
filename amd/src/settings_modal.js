@@ -191,8 +191,8 @@ define([
         }).catch(connection.exception);
     };
 
-    /** @type {number|null} Timer that removes the "Saved" mark of the course form. */
-    let savedTimer = null;
+    /** @type {WeakMap} Timer that removes the "Saved" mark, by the form's mark slot. */
+    const savedTimers = new WeakMap();
 
     /** Check mark shown before "Saved" on the course form. */
     const SAVED_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1f8a4c" stroke-width="2.6" ' +
@@ -206,15 +206,19 @@ define([
     const clearSaved = function(button) {
         const form = button.closest('form');
         const slot = form ? form.querySelector('[data-region="local_dixeo-course-saved"]') : null;
-        window.clearTimeout(savedTimer);
-        savedTimer = null;
-        if (slot) {
-            slot.replaceChildren();
+        if (!slot) {
+            return;
         }
+        window.clearTimeout(savedTimers.get(slot));
+        savedTimers.delete(slot);
+        slot.replaceChildren();
     };
 
     /**
      * Show the stored settings' summary on the course form, followed by "Saved" for a few seconds.
+     *
+     * Both are written at once. The "Saved" text is the slot's data-text, rendered by the server, and is
+     * written as text.
      *
      * @param {HTMLElement} button
      * @param {string} summary Summary line, plain text.
@@ -232,17 +236,15 @@ define([
         if (!slot) {
             return;
         }
-        Str.get_string('coursesettings_saved', 'local_dixeo').then(function(text) {
-            clearSaved(button);
-            const label = document.createElement('span');
-            label.textContent = text;
-            slot.innerHTML = SAVED_ICON;
-            slot.append(label);
-            savedTimer = window.setTimeout(function() {
-                clearSaved(button);
-            }, 4000);
-            return null;
-        }).catch(connection.exception);
+        window.clearTimeout(savedTimers.get(slot));
+        slot.innerHTML = SAVED_ICON;
+        const label = document.createElement('span');
+        label.textContent = slot.dataset.text || '';
+        slot.append(label);
+        savedTimers.set(slot, window.setTimeout(function() {
+            savedTimers.delete(slot);
+            slot.replaceChildren();
+        }, 4000));
     };
 
     /**

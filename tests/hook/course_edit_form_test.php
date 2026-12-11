@@ -40,6 +40,7 @@ require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/course/tests/fixtures/testable_course_edit_form.php');
 require_once($CFG->dirroot . '/local/dixeo/tests/service/course_rights_fixture_trait.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(course_edit_form::class)]
 /**
  * Course form tests for the Dixeo section.
  *
@@ -89,6 +90,8 @@ final class course_edit_form_test extends \advanced_testcase {
             s(course_settings_modal::summary_line(\context_course::instance($course->id))),
             $summary
         );
+        $this->assertSame('Saved', get_string('coursesettings_saved', 'local_dixeo'));
+        $this->assertStringContainsString('data-text="Saved"', $this->saved_slot($summary));
         $this->assertFalse($mform->elementExists('local_dixeo_enabled'));
         $this->assertFalse($mform->elementExists('local_dixeo_filesync_enabled'));
         $this->assertFalse($mform->elementExists('local_dixeo_learning_intent'));
@@ -113,6 +116,38 @@ final class course_edit_form_test extends \advanced_testcase {
 
         $index = (new \ReflectionProperty($mform, '_elementIndex'))->getValue($mform);
         $this->assertLessThan($index[course_edit_form::OPEN_BUTTON], $index[course_edit_form::HEADER]);
+    }
+
+    /**
+     * A customised "Saved" string reaches the page only as an escaped attribute of the mark slot.
+     */
+    public function test_saved_text_is_escaped_in_the_slot_attribute(): void {
+        global $CFG;
+
+        $course = $this->getDataGenerator()->create_course();
+        $payload = '<img src=x onerror=alert(1)>Saved';
+        $dir = $CFG->langlocalroot . '/en_local';
+        make_writable_directory($dir);
+        $file = $dir . '/local_dixeo.php';
+        file_put_contents($file, "<?php\n\$string['coursesettings_saved'] = " . var_export($payload, true) . ";\n");
+        get_string_manager()->reset_caches(true);
+
+        try {
+            $this->assertSame($payload, get_string('coursesettings_saved', 'local_dixeo'));
+
+            $form = $this->edit_form($course);
+            $form->definition_after_data();
+            $summary = $form->get_quick_form()->getElement(course_edit_form::SUMMARY)->toHtml();
+
+            $this->assertStringContainsString(
+                'data-text="&lt;img src=x onerror=alert(1)&gt;Saved"',
+                $this->saved_slot($summary)
+            );
+            $this->assertStringNotContainsString('<img', $summary);
+        } finally {
+            unlink($file);
+            get_string_manager()->reset_caches(true);
+        }
     }
 
     /**
@@ -380,6 +415,17 @@ final class course_edit_form_test extends \advanced_testcase {
             course_edit_form::ENABLED => $enabled,
             course_edit_form::VALUES => $values,
         ]);
+    }
+
+    /**
+     * Opening tag of the "Saved" mark slot in the summary markup.
+     *
+     * @param string $html Markup of the summary element.
+     * @return string
+     */
+    private function saved_slot(string $html): string {
+        $this->assertSame(1, preg_match('/<span[^>]*data-region="local_dixeo-course-saved"[^>]*>/', $html, $matches));
+        return $matches[0];
     }
 
     /**

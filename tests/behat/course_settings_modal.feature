@@ -91,3 +91,19 @@ Feature: Dixeo course settings modal
     And I am on the "C2" "Course editing" page
     And I expand all fieldsets
     And I should see "Dixeo On · File Sync Off · Tutor Off" in the "[data-region='local_dixeo-course-summary']" "css_element"
+
+  Scenario: The course form shows Saved after each save of the course settings
+    Given I am on the "C1" "Course editing" page logged in as "admin"
+    And I expand all fieldsets
+    And I should see "Dixeo On" in the "[data-region='local_dixeo-course-summary']" "css_element"
+    When I click on "Open settings" "button"
+    And I click on ".ldx-cm-master .ldx-switch" "css_element" in the "Dixeo in this course" "dialogue"
+    And I click on "Save" "button" in the "Dixeo in this course" "dialogue"
+    Then I should see "Dixeo Off" in the "[data-region='local_dixeo-course-summary']" "css_element"
+    And I should see "Saved" in the "[data-region='local_dixeo-course-saved']" "css_element"
+    And I click on "Open settings" "button"
+    And I should not see "Saved" in the "[data-region='local_dixeo-course-saved']" "css_element"
+    And I click on ".ldx-cm-master .ldx-switch" "css_element" in the "Dixeo in this course" "dialogue"
+    And I click on "Save" "button" in the "Dixeo in this course" "dialogue"
+    And I should see "Dixeo On" in the "[data-region='local_dixeo-course-summary']" "css_element"
+    And I should see "Saved" in the "[data-region='local_dixeo-course-saved']" "css_element"

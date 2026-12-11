@@ -91,9 +91,11 @@ class course_edit_form {
             $summary = \html_writer::span(s(course_settings_modal::summary_line($context)), 'local-dixeo-summary', [
                 'data-region' => 'local_dixeo-course-summary',
             ]);
+            // The modal script writes the "Saved" text from data-text after each save.
             $saved = \html_writer::span('', 'local-dixeo-saved', [
                 'data-region' => 'local_dixeo-course-saved',
                 'aria-live' => 'polite',
+                'data-text' => get_string('coursesettings_saved', 'local_dixeo'),
             ]);
             $line = \html_writer::div($summary . $saved, 'local-dixeo-course-summary');
             $mform->addElement('static', self::SUMMARY, '', $name . $line);
