@@ -319,6 +319,37 @@ final class course_edit_form_test extends \advanced_testcase {
     }
 
     /**
+     * A creator without block/dixeo_tutor:addinstance who turns Dixeo On gets the Tutor Off, though new courses start with it On.
+     */
+    public function test_new_course_turned_on_by_a_creator_without_addinstance_declines_the_tutor(): void {
+        $this->skip_without_tutor();
+        $this->getDataGenerator()->get_plugin_generator('local_dixeo')->set_consent_enabled(false);
+        $this->use_mock_dixeo_client();
+        $this->set_new_course_defaults('0', '0', '1');
+        $category = $this->getDataGenerator()->create_category();
+        $categorycontext = \context_coursecat::instance($category->id);
+        $creator = $this->course_creator($category, ['moodle/course:update', 'local/dixeo:syncfiles']);
+        $this->assertTrue(settings_access::can_configure_new_course($categorycontext, (int) $creator->id));
+        $this->assertFalse(guess_if_creator_will_have_course_capability(
+            'block/dixeo_tutor:addinstance',
+            $categorycontext,
+            (int) $creator->id
+        ));
+        $this->assertSame(
+            '1',
+            service_factory::get_settings_config()->new_course_default_value('block_dixeo_tutor', 'tutor_enabled')
+        );
+        $this->setUser($creator);
+
+        $course = $this->create_course_with_form($category, 1, '');
+
+        $context = \context_course::instance($course->id);
+        $this->assertSame('1', $this->setting_value($context, 'local_dixeo/enabled'));
+        $this->assertSame('0', $this->setting_value($context, 'block_dixeo_tutor/tutor_enabled'));
+        $this->assertFalse($this->has_block((int) $course->id, 'dixeo_tutor'));
+    }
+
+    /**
      * Use the mock client and store the new-course defaults, with the Tutor Off when it is installed.
      *
      * @param string $enabled Dixeo in new courses.

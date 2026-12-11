@@ -55,3 +55,39 @@ Feature: Dixeo course settings modal
     Then "Turn on Dixeo with File Sync on" "dialogue" should exist
     And I click on "Cancel" "button" in the "Turn on Dixeo with File Sync on" "dialogue"
     And "Turn on Dixeo with File Sync on" "dialogue" should not exist
+
+  Scenario: A course creator who turns Dixeo on sees the declined settings Off before and after creating the course
+    Given the following "categories" exist:
+      | name       | category | idnumber |
+      | Category 1 | 0        | CAT1     |
+    And the following "users" exist:
+      | username | firstname | lastname | email                |
+      | creator  | Cory      | Creator  | creator@example.com  |
+    And the following "role assigns" exist:
+      | user    | role          | contextlevel | reference |
+      | creator | coursecreator | Category     | CAT1      |
+    And the following "permission overrides" exist:
+      | capability                    | permission | role           | contextlevel | reference |
+      | block/dixeo_tutor:addinstance | Prohibit   | editingteacher | System       |           |
+      | local/dixeo:syncfiles         | Prohibit   | editingteacher | System       |           |
+    And the following "local_dixeo > terms acceptances" exist:
+      | user    |
+      | creator |
+    And the Dixeo setting "local_dixeo" "enabled_default" is "0"
+    And the Dixeo setting "local_dixeo" "filesync_enabled_default" is "1"
+    And I am on the "CAT1" "Category" page logged in as "creator"
+    And I click on "More" "button" in the "#action_bar" "css_element"
+    And I click on "Add a new course" "link" in the "#action_bar" "css_element"
+    And I expand all fieldsets
+    When I click on "Open settings" "button"
+    And I click on ".ldx-cm-master .ldx-switch" "css_element" in the "Dixeo in this course" "dialogue"
+    And I click on "Turn on Dixeo" "button" in the "Turn on Dixeo" "dialogue"
+    And I click on "Save" "button" in the "Dixeo in this course" "dialogue"
+    Then I should see "Dixeo On · File Sync Off · Tutor Off" in the "[data-region='local_dixeo-newcourse-summary']" "css_element"
+    And I set the following fields to these values:
+      | Course full name  | Course 2 |
+      | Course short name | C2       |
+    And I press "Save and display"
+    And I am on the "C2" "Course editing" page
+    And I expand all fieldsets
+    And I should see "Dixeo On · File Sync Off · Tutor Off" in the "[data-region='local_dixeo-course-summary']" "css_element"

@@ -312,7 +312,8 @@ define([
      * @param {boolean|null} [options.formenabled] The new-course form's "Enable Dixeo" switch.
      *     It replaces the modal's own switch, and is saved with the form, not here.
      * @param {Object|null} [options.values] Values already chosen for a new course, keyed by component/key.
-     * @param {Function|null} [options.onsave] New course: called with the chosen values, keyed by component/key.
+     * @param {Function|null} [options.onsave] New course: called with the chosen values, keyed by component/key,
+     *     the Dixeo switch, and the component/key list of the settings that saving turns Off for this user.
      * @param {Function|null} [options.onsaved] Existing course, without reload: called with the save result.
      * @returns {Promise}
      */
@@ -708,9 +709,17 @@ define([
                 inputs.filter((input) => input !== formmaster && valueOf(input) !== defaults.get(input)).forEach((input) => {
                     chosen[keyOf(input)] = valueOf(input);
                 });
+                // The settings the course is created without, for the form's summary.
+                paintDeclined();
+                const declined = [...root.querySelectorAll(SELECTORS.declined)]
+                    .filter((text) => !text.hidden)
+                    .map((text) => root.querySelector(`[data-dixeo-setting="${text.dataset.for}"]`))
+                    .filter(Boolean)
+                    .map(keyOf)
+                    .filter(Boolean);
                 close();
                 if (onsave) {
-                    onsave(chosen, master ? master.checked : null);
+                    onsave(chosen, master ? master.checked : null, declined);
                 }
                 return;
             }

@@ -147,12 +147,14 @@ define([
 
     /**
      * Show on the new-course form the values the course will get: the modal's, else the new-course defaults.
+     * A setting that saving turns Off for this user shows Off.
      *
      * @param {HTMLElement} button
      * @param {Object} values Modal values keyed by component/key.
      * @param {boolean} enabled Whether Dixeo is on for the new course.
+     * @param {string[]} declined Settings turned Off on save, as component/key.
      */
-    const showNewCourseSummary = function(button, values, enabled) {
+    const showNewCourseSummary = function(button, values, enabled, declined) {
         const form = button.closest('form');
         const line = form ? form.querySelector('[data-region="local_dixeo-newcourse-summary"]') : null;
         if (!line) {
@@ -172,6 +174,9 @@ define([
             const shown = enabled ? items : items.slice(0, 1);
             return Promise.all(shown.map(function(item, index) {
                 let value = Object.prototype.hasOwnProperty.call(values, item.key) ? String(values[item.key]) : item.value;
+                if (declined.includes(item.key)) {
+                    value = '0';
+                }
                 if (index === 0) {
                     value = enabled ? '1' : '0';
                 }
@@ -2694,7 +2699,7 @@ define([
                         reload: false,
                         formenabled: Boolean(formEnabled(button)),
                         values: newCourseValues(field),
-                        onsave: function(values, enabled) {
+                        onsave: function(values, enabled, declined) {
                             if (field) {
                                 field.value = JSON.stringify(values);
                             }
@@ -2702,7 +2707,7 @@ define([
                             if (enabledField && enabled !== null) {
                                 enabledField.value = enabled ? '1' : '0';
                             }
-                            showNewCourseSummary(button, values || {}, Boolean(formEnabled(button)));
+                            showNewCourseSummary(button, values || {}, Boolean(formEnabled(button)), declined || []);
                             showSavedWithForm(button);
                         },
                     }).catch(connection.exception).then(resolve).catch(reject);
